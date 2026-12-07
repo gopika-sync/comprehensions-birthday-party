@@ -405,7 +405,7 @@ function render() {
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="scene-banner">
-          <span><strong>📱 Party Group Chat</strong> — Tap friends who ARE coming!</span>
+          <span><strong><span class="buzz-icon">📱</span> Party Group Chat</strong> — Tap friends who ARE coming!</span>
           <span class="pill-badge">${state.pickedFriendIds.length} of 4 added</span>
         </div>
         <div class="friends-grid">
@@ -521,7 +521,7 @@ for f in friends:
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="scene-banner">
-          <span><strong>😋 Excited Friend:</strong> "Whoa, yummy! How many DIFFERENT flavors are we tasting?!"</span>
+          <span><strong><span class="bounce-icon">😋</span> Excited Friend:</strong> "Whoa, yummy! How many DIFFERENT flavors are we tasting?!"</span>
           <span class="pill-badge">${uniqueFlavors.length} unique</span>
         </div>
         <div class="slices-4grid">
@@ -735,7 +735,7 @@ for f in friends:
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="scene-banner">
-          <span><strong>🎮 Party Recap Game:</strong> Match each moment to its Python tool!</span>
+          <span><strong><span class="${doneCount === 3 ? "bounce-icon" : ""}">${doneCount === 3 ? "🎉" : "🎮"}</span> Party Recap Game:</strong> Match each moment to its Python tool!</span>
           <span class="pill-badge">${doneCount} of 3 matched</span>
         </div>
         <div class="match-grid">
