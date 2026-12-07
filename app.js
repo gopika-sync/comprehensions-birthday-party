@@ -1,5 +1,5 @@
 // =========================================================
-// PyBe: The Birthday Pizza Party (Full Animated Edition)
+// PyBe: The Birthday Pizza Party (Google-Doodle Animated Edition)
 // =========================================================
 
 const FRIENDS = [
@@ -29,6 +29,7 @@ const state = {
   swappedSetAnim: false,
   snappedDictAnim: false,
   droppedSliceIndices: [],
+  justMergedCheese: false,
   bowlFeedback: "Tap all 4 slices to drop them into the Flavor Bowl.",
   activeFlagName: null,
   sliceAssignments: {},
@@ -65,6 +66,7 @@ function resetProgressState() {
   state.swappedSetAnim = false;
   state.snappedDictAnim = false;
   state.droppedSliceIndices = [];
+  state.justMergedCheese = false;
   state.bowlFeedback = "Tap all 4 slices to drop them into the Flavor Bowl.";
   state.activeFlagName = null;
   state.sliceAssignments = {};
@@ -204,7 +206,7 @@ window.pickFriend = function (id) {
   const friend = FRIENDS.find((f) => f.id === id);
   if (!friend.coming) {
     state.shakeId = id;
-    state.friendFeedback = "Oops! Aman is sick and can't make it today.";
+    state.friendFeedback = "🤧 Achoo! Aman is sick and can't make it today.";
     render();
     setTimeout(() => {
       state.shakeId = null;
@@ -242,8 +244,9 @@ window.dropSlice = function (idx) {
   );
   const isRepeat = existing.includes(slice.pizza);
   state.droppedSliceIndices.push(idx);
+  state.justMergedCheese = isRepeat;
   state.bowlFeedback = isRepeat
-    ? `Repeat '${slice.pizza}' merged! Only unique flavors stay.`
+    ? `POOF! ✨ Repeat '${slice.pizza}' merged! Only unique flavors stay.`
     : `Added '${slice.pizza}' flavor! (${new Set([...existing, slice.pizza]).size} unique so far)`;
   render();
 };
@@ -300,8 +303,8 @@ window.pickToolCard = function (toolId) {
     state.activeStoryId = null;
     state.matchFeedback =
       state.matchedPairs.length === 3
-        ? "🎉 Perfect match! Exit and Replay are now unlocked!"
-        : `Nice match! (${state.matchedPairs.length} of 3 matched)`;
+        ? "🎉 All 3 candles lit! Exit and Replay are now unlocked!"
+        : `Nice match! Candle ${state.matchedPairs.length} of 3 lit!`;
   } else {
     state.matchFeedback = "Not quite that one—think about repeats or pairs!";
   }
@@ -313,15 +316,15 @@ function render() {
   const n = state.userName;
   renderProgress();
 
-  // STAGE 0: Rich Animated Main Landing Page ("Birthday Party" + "Enter")
+  // STAGE 0: Google-Doodle Interactive Landing Card (No Waving Hands!)
   if (state.stage === 0) {
     storyCardEl.innerHTML = `
       <div class="landing-box">
-        <svg class="landing-svg" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">
-          <rect x="10" y="6" width="620" height="218" rx="18" fill="#FFF9F2" stroke="#F3DEC9" stroke-width="2"/>
+        <svg class="landing-svg" viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="6" width="620" height="232" rx="18" fill="#FFF9F2" stroke="#F3DEC9" stroke-width="2"/>
           <!-- Swaying Party Bunting -->
           <g class="anim-sway">
-            <path d="M35 20 Q320 58 605 20" fill="none" stroke="#8E3D1E" stroke-width="2.5"/>
+            <path d="M35 20 Q320 56 605 20" fill="none" stroke="#8E3D1E" stroke-width="2.5"/>
             <polygon points="85,28 113,32 99,60" fill="#FF8C42"/>
             <polygon points="165,36 193,39 179,67" fill="#FFD166"/>
             <polygon points="245,42 273,43 259,71" fill="#2F7D4D"/>
@@ -329,60 +332,66 @@ function render() {
             <polygon points="447,39 475,36 461,67" fill="#FFD166"/>
             <polygon points="527,32 555,28 541,60" fill="#2F7D4D"/>
           </g>
-          <!-- Floating Balloons -->
-          <g class="anim-float-1">
-            <line x1="78" y1="138" x2="78" y2="198" stroke="#7C685A" stroke-width="2"/>
-            <ellipse cx="78" cy="106" rx="24" ry="30" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-            <ellipse cx="70" cy="96" rx="6" ry="9" fill="#FFD5B8" opacity="0.7"/>
+
+          <!-- Hoverable Balloon Left (Pops on Hover!) -->
+          <g class="doodle-balloon">
+            <line x1="92" y1="145" x2="92" y2="215" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="92" cy="112" rx="26" ry="33" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="83" cy="100" rx="6" ry="10" fill="#FFD5B8" opacity="0.7"/>
+            <text class="pop-burst" x="92" y="82" text-anchor="middle" font-size="22">💥</text>
           </g>
-          <g class="anim-float-2">
-            <line x1="562" y1="138" x2="562" y2="198" stroke="#7C685A" stroke-width="2"/>
-            <ellipse cx="562" cy="106" rx="24" ry="30" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
-            <ellipse cx="554" cy="96" rx="6" ry="9" fill="#FFF8DC" opacity="0.7"/>
+
+          <!-- Hoverable Gift Box Left-Center (Jiggles & Sparkles!) -->
+          <g class="doodle-gift">
+            <rect x="155" y="152" width="54" height="48" rx="6" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
+            <rect x="177" y="152" width="10" height="48" fill="#FFD166"/>
+            <rect x="150" y="140" width="64" height="14" rx="4" fill="#3B995E" stroke="#1E1E1E" stroke-width="2"/>
+            <text class="gift-sparkle" x="182" y="132" text-anchor="middle" font-size="20">✨</text>
           </g>
-          <!-- Left Cheering Mini Character -->
-          <g>
-            <circle cx="170" cy="128" r="24" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-            <circle cx="162" cy="125" r="3" fill="#1E1E1E"/>
-            <circle cx="178" cy="125" r="3" fill="#1E1E1E"/>
-            <path d="M162 135 Q170 143 178 135" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M142 200 Q142 154 170 154 Q198 154 198 200 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
-            <g class="anim-wave-r">
-              <path d="M196 168 Q218 140 222 118" fill="none" stroke="#FFD8B8" stroke-width="10" stroke-linecap="round"/>
-              <circle cx="222" cy="116" r="6" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-            </g>
+
+          <!-- Revolving Pizza Orbit (Toppings & Stars Orbiting!) -->
+          <g class="orbit-ring">
+            <circle cx="320" cy="144" r="76" fill="none" stroke="#F3DEC9" stroke-width="2" stroke-dasharray="6,6"/>
+            <text x="320" y="64" text-anchor="middle" font-size="18">🧀</text>
+            <text x="400" y="150" text-anchor="middle" font-size="18">✨</text>
+            <text x="320" y="226" text-anchor="middle" font-size="18">🌽</text>
+            <text x="240" y="150" text-anchor="middle" font-size="18">🌶️</text>
           </g>
-          <!-- Right Cheering Mini Character -->
-          <g>
-            <circle cx="470" cy="128" r="24" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-            <circle cx="462" cy="125" r="3" fill="#1E1E1E"/>
-            <circle cx="478" cy="125" r="3" fill="#1E1E1E"/>
-            <path d="M462 135 Q470 143 478 135" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M442 200 Q442 154 470 154 Q498 154 498 200 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-            <g class="anim-wave-l">
-              <path d="M444 168 Q422 140 418 118" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
-              <circle cx="418" cy="116" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-            </g>
+
+          <!-- Hoverable Center Pizza -->
+          <g class="doodle-pizza">
+            <circle cx="320" cy="144" r="46" fill="#F4B942" stroke="#1E1E1E" stroke-width="2.5"/>
+            <circle cx="320" cy="144" r="36" fill="#FFE082"/>
+            <line x1="320" y1="108" x2="320" y2="180" stroke="#E09F3E" stroke-width="2"/>
+            <line x1="284" y1="144" x2="356" y2="144" stroke="#E09F3E" stroke-width="2"/>
+            <circle cx="305" cy="128" r="5" fill="#C85A32"/>
+            <circle cx="335" cy="130" r="5" fill="#C85A32"/>
+            <circle cx="306" cy="160" r="5" fill="#2F7D4D"/>
+            <circle cx="336" cy="158" r="5" fill="#C85A32"/>
           </g>
-          <!-- Center Pizza & Sparkles -->
-          <rect x="235" y="182" width="170" height="16" rx="8" fill="#8E3D1E"/>
-          <circle cx="320" cy="142" r="46" fill="#F4B942" stroke="#1E1E1E" stroke-width="2.5"/>
-          <circle cx="320" cy="142" r="36" fill="#FFE082"/>
-          <line x1="320" y1="106" x2="320" y2="178" stroke="#E09F3E" stroke-width="2"/>
-          <line x1="284" y1="142" x2="356" y2="142" stroke="#E09F3E" stroke-width="2"/>
-          <circle cx="305" cy="126" r="5" fill="#C85A32"/>
-          <circle cx="335" cy="128" r="5" fill="#C85A32"/>
-          <circle cx="306" cy="158" r="5" fill="#2F7D4D"/>
-          <circle cx="336" cy="156" r="5" fill="#C85A32"/>
-          <text class="anim-twinkle" x="260" y="96" font-size="18">✨</text>
-          <text class="anim-twinkle-delay" x="368" y="96" font-size="18">✨</text>
-          <!-- Drifting Confetti -->
-          <circle class="confetti-dot" cx="122" cy="78" r="5" fill="#FF8C42"/>
-          <circle class="confetti-dot delay" cx="515" cy="78" r="5" fill="#2F7D4D"/>
+
+          <!-- Hoverable Party Popper Right-Center -->
+          <g class="doodle-gift">
+            <polygon points="445,198 468,148 492,182" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <text class="gift-sparkle" x="488" y="136" text-anchor="middle" font-size="22">🎊</text>
+          </g>
+
+          <!-- Hoverable Balloon Right -->
+          <g class="doodle-balloon" style="animation-delay: 0.7s;">
+            <line x1="548" y1="145" x2="548" y2="215" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="548" cy="112" rx="26" ry="33" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="539" cy="100" rx="6" ry="10" fill="#FFF8DC" opacity="0.7"/>
+            <text class="pop-burst" x="548" y="82" text-anchor="middle" font-size="22">💥</text>
+          </g>
+
+          <!-- Hint label inside scene -->
+          <text x="320" y="228" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600" fill="#A08B7A">
+            ✨ Tip: Hover over the balloons, pizza, or gift box!
+          </text>
         </svg>
         <h1 class="landing-title">Birthday Party</h1>
         <p class="landing-sub">
-          Plan an awesome pizza party for your friends—with waving guests, buzzing phones, and a cool Python shortcut!
+          Get ready to organize an awesome pizza party for your friends—and discover a cool Python shortcut along the way!
         </p>
         <button class="enter-btn" type="button" onclick="enterParty()">Enter →</button>
       </div>
@@ -400,7 +409,7 @@ function render() {
   const vEl = document.getElementById("visual-panel");
   const tEl = document.getElementById("text-panel");
 
-  // STAGE 1: Animated Host Character + Live Nameplate
+  // STAGE 1: Beloved Waving Host Character (Kept As-Is!)
   if (state.stage === 1) {
     vEl.innerHTML = `
       <div class="host-scene">
@@ -459,7 +468,7 @@ function render() {
     `;
   }
 
-  // STAGE 2: Big Buzzing Phone SVG + Tap Friends (List)
+  // STAGE 2: Buzzing Phone + Flying Slices into Tray (List)
   else if (state.stage === 2) {
     const pickedPizzas = state.pickedFriendIds.map(
       (id) => FRIENDS.find((f) => f.id === id).pizza,
@@ -469,17 +478,14 @@ function render() {
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="124" fill="#FFFFFF"/>
-            <!-- Radiating Signal Waves -->
             <circle class="anim-signal-wave" cx="115" cy="62" r="38" fill="none" stroke="#FF8C42" stroke-width="3"/>
             <circle class="anim-signal-wave" cx="115" cy="62" r="50" fill="none" stroke="#FFD166" stroke-width="2"/>
-            <!-- Buzzing Phone -->
             <g class="anim-phone-ring">
               <rect x="88" y="20" width="54" height="84" rx="10" fill="#1E1E1E"/>
               <rect x="94" y="28" width="42" height="62" rx="5" fill="#FFF3E6"/>
               <text x="115" y="64" text-anchor="middle" font-size="22">🍕</text>
               <circle cx="115" cy="96" r="3.5" fill="#FF8C42"/>
             </g>
-            <!-- Popping Chat Replies -->
             <g class="chat-pop-1">
               <rect x="180" y="20" width="175" height="36" rx="18" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
               <text x="267" y="43" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E">Riya: Cheese please! 🧀</text>
@@ -512,7 +518,9 @@ function render() {
           }).join("")}
         </div>
         <div class="tray-box">
-          <div class="tray-label">🍕 Order Tray (${pickedPizzas.length} of 4 slices)</div>
+          <div class="tray-label">
+            <span>🍕 Order Tray (${pickedPizzas.length} of 4 slices)</span>
+          </div>
           <div class="token-row">
             ${pickedPizzas.length ? pickedPizzas.map((p) => `<span class="token">'${p}'</span>`).join("") : `<span class="tile-sub">Tap the 4 coming friends above...</span>`}
           </div>
@@ -540,29 +548,26 @@ function render() {
     `;
   }
 
-  // STAGE 3: Animated Loop-Shrinking Machine (List Comprehension)
+  // STAGE 3: Moving Conveyor Belt + Accordion Squish (List Comprehension)
   else if (state.stage === 3) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="120" fill="#FFFFFF"/>
-            <!-- Slow 4-Line Side -->
-            <rect x="26" y="22" width="165" height="76" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-            <text class="anim-float-1" x="108" y="56" text-anchor="middle" font-size="26">🐢</text>
-            <text x="108" y="82" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#7C685A">4-Line Loop</text>
-            <!-- Spinning Gear & Arrow -->
+            <!-- Moving Dotted Conveyor Belt -->
+            <line class="belt-track" x1="35" y1="88" x2="565" y2="88" stroke="#E06D2B" stroke-width="5" stroke-linecap="round"/>
+            <rect x="30" y="22" width="160" height="58" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+            <text x="110" y="48" text-anchor="middle" font-size="22">🐢</text>
+            <text x="110" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">4-Line Loop</text>
+            <!-- Spinning Gear -->
             <g class="anim-gear-spin">
-              <circle cx="295" cy="60" r="24" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="10,6"/>
-              <circle cx="295" cy="60" r="9" fill="#FF8C42"/>
+              <circle cx="295" cy="52" r="24" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="10,6"/>
+              <circle cx="295" cy="52" r="9" fill="#FF8C42"/>
             </g>
-            <path d="M210 60 L255 60" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
-            <path d="M335 60 L380 60" stroke="#2F7D4D" stroke-width="4" stroke-linecap="round"/>
-            <polygon points="376,50 394,60 376,70" fill="#2F7D4D"/>
-            <!-- Fast 1-Line Side -->
-            <rect x="405" y="22" width="170" height="76" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
-            <text class="anim-twinkle" x="490" y="56" text-anchor="middle" font-size="26">⚡</text>
-            <text x="490" y="82" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
+            <rect x="408" y="22" width="164" height="58" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
+            <text class="anim-twinkle" x="490" y="48" text-anchor="middle" font-size="22">⚡</text>
+            <text x="490" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
           </svg>
         </div>
         <div class="anim-card">
@@ -588,7 +593,7 @@ for f in friends:
               <span class="piece-pill p-dark">]</span>
             </div>
           `
-              : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines shrink!</p>`
+              : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines accordion-fold into 1!</p>`
           }
         </div>
       </div>
@@ -617,7 +622,7 @@ for f in friends:
     `;
   }
 
-  // STAGE 4: Jumping Excited Friend Character + Flavor Bowl (Set)
+  // STAGE 4: Hungry Friend (Star Eyes + Tummy Rub) + Revolving Flavor Wheel + POOF Merge (Set)
   else if (state.stage === 4) {
     const uniqueFlavors = [
       ...new Set(state.droppedSliceIndices.map((i) => COMING_FRIENDS[i].pizza)),
@@ -627,29 +632,27 @@ for f in friends:
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="124" fill="#FFFFFF"/>
-            <!-- Jumping Excited Friend Character -->
-            <g class="anim-jump-cheer">
-              <circle cx="95" cy="46" r="22" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2.2"/>
-              <circle cx="88" cy="42" r="3" fill="#1E1E1E"/>
-              <circle cx="102" cy="42" r="3" fill="#1E1E1E"/>
-              <path d="M86 52 Q95 62 104 52" fill="#1E1E1E"/>
-              <path d="M68 112 Q68 70 95 70 Q122 70 122 112 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2.2"/>
-              <g class="anim-wave-l">
-                <path d="M70 84 Q45 55 48 34" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
-                <circle cx="48" cy="32" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-              </g>
-              <g class="anim-wave-r">
-                <path d="M120 84 Q145 55 142 34" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
-                <circle cx="142" cy="32" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-              </g>
+            <!-- Revolving Flavor Wheel behind friend -->
+            <g class="anim-flavor-wheel" opacity="0.35">
+              <circle cx="95" cy="62" r="46" fill="none" stroke="#FF8C42" stroke-width="2" stroke-dasharray="5,5"/>
+              <text x="95" y="18" text-anchor="middle" font-size="14">🧀</text>
+              <text x="140" y="66" text-anchor="middle" font-size="14">🌽</text>
+              <text x="50" y="66" text-anchor="middle" font-size="14">🌶️</text>
             </g>
-            <!-- Sparkles -->
-            <text class="anim-twinkle" x="28" y="42" font-size="18">✨</text>
-            <text class="anim-twinkle-delay" x="155" y="42" font-size="18">✨</text>
+            <!-- Hungry Friend Rubbing Tummy with Star Eyes (NO waving!) -->
+            <circle cx="95" cy="46" r="22" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2.2"/>
+            <text class="anim-twinkle" x="86" y="47" text-anchor="middle" font-size="11">⭐</text>
+            <text class="anim-twinkle-delay" x="104" y="47" text-anchor="middle" font-size="11">⭐</text>
+            <path d="M87 55 Q95 62 103 55" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M68 114 Q68 70 95 70 Q122 70 122 114 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2.2"/>
+            <!-- Tummy-Rubbing Hand -->
+            <g class="anim-tummy-rub">
+              <circle cx="95" cy="94" r="8" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+            </g>
             <!-- Speech Bubble -->
-            <rect x="182" y="20" width="392" height="84" rx="16" fill="#FFF6EE" stroke="#FF8C42" stroke-width="2"/>
-            <text x="378" y="54" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#4A2511">"Whoa, yummy! Look at all those pizzas!</text>
-            <text x="378" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#E06D2B">How many DIFFERENT flavors are we tasting?!"</text>
+            <rect x="172" y="20" width="402" height="84" rx="16" fill="#FFF6EE" stroke="#FF8C42" stroke-width="2"/>
+            <text x="373" y="54" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#4A2511">"Whoa, yummy! Look at all those pizzas!</text>
+            <text x="373" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#E06D2B">How many DIFFERENT flavors are we tasting?!"</text>
           </svg>
         </div>
         <div class="slices-4grid">
@@ -664,7 +667,10 @@ for f in friends:
           }).join("")}
         </div>
         <div class="tray-box">
-          <div class="tray-label">🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</div>
+          <div class="tray-label">
+            <span>🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</span>
+            ${state.justMergedCheese ? `<span class="poof-badge">POOF! ✨ Merged!</span>` : ""}
+          </div>
           <div class="token-row">
             ${uniqueFlavors.length ? uniqueFlavors.map((fl) => `<span class="token unique">'${fl}'</span>`).join("") : `<span class="tile-sub">Tap all 4 slices above...</span>`}
           </div>
@@ -678,10 +684,10 @@ for f in friends:
         <div class="eyebrow">PART 2 · UNIQUE FLAVORS</div>
         <h2 class="stage-title">How Many Flavors?</h2>
         <p class="story-copy">
-          Your excited friend sees the pizza tray, ${n}, and wants to know how many <strong>different flavors</strong> everyone gets to taste!
+          Your hungry friend spots the tray, ${n}, and wants to know how many <strong>different flavors</strong> everyone gets to taste!
         </p>
         <p class="story-copy">
-          Drop the slices into the bowl and watch the repeat <code>'Cheese'</code> merge!
+          Drop the slices into the bowl and watch the repeat <code>'Cheese'</code> vanish with a <strong>POOF</strong>!
         </p>
       </div>
       ${renderQuiz(4, "Which Python tool removes repeats automatically?", [
@@ -692,28 +698,27 @@ for f in friends:
     `;
   }
 
-  // STAGE 5: Animated Merging Duplicates SVG (Set Comprehension)
+  // STAGE 5: Bracket Flip + Sweeper Broom (Set Comprehension)
   else if (state.stage === 5) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="124" fill="#FFFFFF"/>
-            <text x="155" y="28" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">TWO REPEATS SLIDING IN...</text>
-            <g class="anim-merge-left">
-              <rect x="45" y="44" width="100" height="44" rx="10" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
-              <text x="95" y="71" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="bold" fill="#1E1E1E">🧀 Cheese</text>
+            <g class="anim-bracket-flip">
+              <rect x="45" y="28" width="90" height="68" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+              <text x="90" y="72" text-anchor="middle" font-family="Consolas, monospace" font-size="32" font-weight="bold" fill="#7C685A">[ ]</text>
             </g>
-            <g class="anim-merge-right">
-              <rect x="165" y="44" width="100" height="44" rx="10" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2" stroke-dasharray="4,3"/>
-              <text x="215" y="71" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="bold" fill="#E06D2B">🧀 Cheese</text>
+            <path d="M155 62 L215 62" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
+            <polygon points="212,52 230,62 212,72" fill="#FF8C42"/>
+            <g class="anim-bracket-flip" style="animation-delay: 0.4s;">
+              <rect x="245" y="28" width="90" height="68" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
+              <text x="290" y="72" text-anchor="middle" font-family="Consolas, monospace" font-size="32" font-weight="bold" fill="#24633C">{ }</text>
             </g>
-            <path d="M295 66 L345 66" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
-            <polygon points="342,56 360,66 342,76" fill="#FF8C42"/>
-            <!-- Merged Result -->
-            <rect x="378" y="34" width="188" height="62" rx="14" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
-            <text x="472" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#24633C">{ 🧀 1 Cheese! }</text>
-            <text class="anim-twinkle" x="550" y="34" font-size="18">✨</text>
+            <!-- Sweeper Broom sweeping duplicate Cheese -->
+            <rect x="372" y="28" width="192" height="68" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
+            <text class="anim-broom-sweep" x="415" y="72" text-anchor="middle" font-size="28">🧹</text>
+            <text x="498" y="67" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#B84A18">Sweeps Repeats!</text>
           </svg>
         </div>
         <div class="anim-card">
@@ -734,7 +739,7 @@ for f in friends:
               <span class="piece-pill p-orange">}</span>
             </div>
           `
-              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to see what changing [ ] to { } does!</p>`
+              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to flip [ ] into { } and sweep away repeats!</p>`
           }
         </div>
       </div>
@@ -759,7 +764,7 @@ for f in friends:
     `;
   }
 
-  // STAGE 6: Confused Friends + Fluttering Flag SVG + Interactive Flagging (Dictionary)
+  // STAGE 6: Spinning Lazy Susan + Head-Tilting Friends + Flagging (Dictionary)
   else if (state.stage === 6) {
     const usedFlags = Object.values(state.sliceAssignments);
     const assignedCount = Object.keys(state.sliceAssignments).length;
@@ -768,24 +773,30 @@ for f in friends:
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="120" fill="#FFFFFF"/>
-            <!-- Confused Friend Left -->
-            <circle cx="80" cy="48" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-            <text x="80" y="54" text-anchor="middle" font-size="18">😕</text>
-            <path d="M55 110 Q55 72 80 72 Q105 72 105 110 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-            <rect x="112" y="20" width="128" height="34" rx="17" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-            <text x="176" y="42" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#1E1E1E">Which is mine?! 🍕</text>
-            <!-- Center Waving Flag Solution -->
-            <g class="anim-sway">
-              <line x1="300" y1="22" x2="300" y2="100" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
-              <rect x="300" y="22" width="68" height="30" rx="6" fill="#FF8C42"/>
-              <text x="334" y="42" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">Name 🚩</text>
+            <!-- Head-tilting Confused Friend Left -->
+            <g class="anim-head-tilt">
+              <circle cx="85" cy="48" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+              <text x="85" y="54" text-anchor="middle" font-size="16">😕</text>
             </g>
-            <!-- Confused Friend Right -->
-            <circle cx="520" cy="48" r="20" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-            <text x="520" y="54" text-anchor="middle" font-size="18">🤔</text>
-            <path d="M495 110 Q495 72 520 72 Q545 72 545 110 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
-            <rect x="380" y="64" width="112" height="34" rx="17" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="2"/>
-            <text x="436" y="86" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#24633C">Put flags on! ✓</text>
+            <path d="M60 110 Q60 72 85 72 Q110 72 110 110 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <text class="anim-twinkle" x="122" y="34" font-size="18" font-weight="bold" fill="#E06D2B">?</text>
+
+            <!-- Spinning Pizza Turntable in Middle -->
+            <g class="anim-lazy-susan">
+              <circle cx="300" cy="60" r="44" fill="#FFF6EE" stroke="#E5D2B0" stroke-width="3"/>
+              <text x="300" y="35" text-anchor="middle" font-size="18">🧀</text>
+              <text x="325" y="66" text-anchor="middle" font-size="18">🌽</text>
+              <text x="300" y="95" text-anchor="middle" font-size="18">🌶️</text>
+              <text x="275" y="66" text-anchor="middle" font-size="18">🧀</text>
+            </g>
+
+            <!-- Head-tilting Friend Right -->
+            <g class="anim-head-tilt" style="animation-delay: 0.6s;">
+              <circle cx="515" cy="48" r="20" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+              <text x="515" y="54" text-anchor="middle" font-size="16">🤔</text>
+            </g>
+            <path d="M490 110 Q490 72 515 72 Q540 72 540 110 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
+            <text class="anim-twinkle-delay" x="472" y="34" font-size="18" font-weight="bold" fill="#2F7D4D">?</text>
           </svg>
         </div>
         <div class="flag-rack">
@@ -802,7 +813,7 @@ for f in friends:
               <div class="slice-tile ${owner ? "selected" : ""}" onclick="assignSlice(${idx})">
                 <span class="tile-emoji">${f.emoji}</span>
                 <div class="tile-name">${f.pizza}</div>
-                ${owner ? `<span class="flag-sticker">🚩 ${owner}</span>` : `<div class="tile-sub">Needs flag</div>`}
+                ${owner ? `<span class="flag-sticker">🚩 ${owner} ✓</span>` : `<div class="tile-sub">Needs flag</div>`}
               </div>`;
           }).join("")}
         </div>
@@ -815,7 +826,7 @@ for f in friends:
         <div class="eyebrow">PART 3 · PIZZA NAME FLAGS</div>
         <h2 class="stage-title">Who Gets Which Slice?</h2>
         <p class="story-copy">
-          Uh oh, ${n}—the hot pizzas arrived and everyone is confused about which slice is theirs!
+          Uh oh, ${n}—the hot pizzas are spinning on the table and everyone is confused about which slice is theirs!
         </p>
         <p class="story-copy">
           Tap a <strong>Name Flag</strong>, then tap its matching pizza slice to label it!
@@ -829,24 +840,21 @@ for f in friends:
     `;
   }
 
-  // STAGE 7: Animated Pair-Snapper SVG (Dictionary Comprehension)
+  // STAGE 7: Floating Puzzle Pieces + Magnet Colon (Dictionary Comprehension)
   else if (state.stage === 7) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="120" fill="#FFFFFF"/>
-            <!-- Left Name Flag sliding in -->
             <g class="anim-merge-left">
               <rect x="60" y="34" width="140" height="50" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2.5"/>
               <text x="130" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#E06D2B">🚩 "Riya"</text>
             </g>
-            <!-- Pulsing Colon Magnet -->
             <g class="anim-magnet-pulse">
               <circle cx="300" cy="59" r="24" fill="#1E1E1E"/>
               <text x="300" y="67" text-anchor="middle" font-family="Consolas, monospace" font-size="28" font-weight="bold" fill="#FF8C42">:</text>
             </g>
-            <!-- Right Pizza Slice sliding in -->
             <g class="anim-merge-right">
               <rect x="400" y="34" width="140" height="50" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
               <text x="470" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#24633C">🧀 "Cheese"</text>
@@ -904,39 +912,39 @@ for f in friends:
     `;
   }
 
-  // STAGE 8: Animated Celebration + Recap Mini-Game + Locked Replay & Exit
+  // STAGE 8: 3-Candle Lighting Birthday Cake + Fireworks + Recap Mini-Game (No Waving Hands!)
   else if (state.stage === 8) {
     const doneCount = state.matchedPairs.length;
     const allDone = doneCount === 3;
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
-          <svg viewBox="0 0 600 115" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="115" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
-            <!-- Cheering Character -->
-            <g class="${allDone ? "anim-jump-cheer" : ""}">
-              <circle cx="85" cy="46" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-              <circle cx="79" cy="42" r="2.8" fill="#1E1E1E"/>
-              <circle cx="91" cy="42" r="2.8" fill="#1E1E1E"/>
-              <path d="M78 51 Q85 58 92 51" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M60 105 Q60 68 85 68 Q110 68 110 105 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-              <g class="anim-wave-r">
-                <path d="M108 82 Q130 56 128 36" fill="none" stroke="#FFD8B8" stroke-width="9" stroke-linecap="round"/>
-                <circle cx="128" cy="34" r="5.5" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-              </g>
-            </g>
-            <text x="330" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
-              ${allDone ? "🎉 All 3 Matched! You're a Comprehension Pro!" : "🎮 Party Recap Challenge (" + doneCount + " of 3 Matched)"}
+          <svg viewBox="0 0 600 118" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="118" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
+            <!-- Birthday Cake with 3 Candles that Light Up as You Match! -->
+            <rect x="46" y="64" width="110" height="38" rx="8" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <path d="M46 74 Q64 84 82 74 Q101 84 119 74 Q138 84 156 74" fill="none" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
+            <!-- Candle 1 -->
+            <rect x="68" y="42" width="8" height="22" rx="2" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.5"/>
+            ${doneCount >= 1 ? `<ellipse class="candle-flame" cx="72" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="72" y1="36" x2="72" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
+            <!-- Candle 2 -->
+            <rect x="97" y="42" width="8" height="22" rx="2" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="1.5"/>
+            ${doneCount >= 2 ? `<ellipse class="candle-flame" cx="101" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="101" y1="36" x2="101" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
+            <!-- Candle 3 -->
+            <rect x="126" y="42" width="8" height="22" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.5"/>
+            ${doneCount >= 3 ? `<ellipse class="candle-flame" cx="130" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="130" y1="36" x2="130" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
+
+            <text x="365" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
+              ${allDone ? "🎂 All 3 Candles Lit! Party Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
             </text>
-            <text x="330" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13.5" fill="#6B6B6B">
+            <text x="365" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#6B6B6B">
               ${allDone ? "Exit and Replay Party are now unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
             </text>
             ${
               allDone
                 ? `
-              <circle class="confetti-dot" cx="530" cy="30" r="6" fill="#FF8C42"/>
-              <circle class="confetti-dot delay" cx="565" cy="70" r="6" fill="#2F7D4D"/>
-              <text class="anim-twinkle" x="150" y="34" font-size="18">✨</text>
+              <text class="anim-twinkle" x="556" y="38" font-size="22">🎆</text>
+              <text class="anim-twinkle-delay" x="536" y="94" font-size="20">✨</text>
             `
                 : ""
             }
@@ -978,11 +986,11 @@ for f in friends:
           Every friend got their exact slice, and you learned all three 1-line Python comprehensions!
         </p>
         <p class="story-copy">
-          Finish the quick recap game on the left to unlock <strong>Exit</strong> and <strong>Replay Party</strong>!
+          Light all <strong>3 birthday candles</strong> on the left to unlock <strong>Exit</strong> and <strong>Replay Party</strong>!
         </p>
       </div>
       <div class="status-note ${allDone ? "good" : ""}">
-        ${allDone ? "✓ All 3 matched! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to unlock Exit & Replay.`}
+        ${allDone ? "✓ All 3 candles lit! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
       </div>
     `;
   }
