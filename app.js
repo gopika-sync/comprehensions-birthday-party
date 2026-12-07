@@ -1,5 +1,5 @@
 // =========================================================
-// PyBe: The Birthday Pizza Party (Google-Doodle Animated Edition)
+// PyBe: The Birthday Pizza Party (Enhanced Animated Edition)
 // =========================================================
 
 const FRIENDS = [
@@ -21,21 +21,32 @@ const COMING_FRIENDS = FRIENDS.filter((f) => f.coming);
 
 const state = {
   stage: 0, // 0 = Main Landing Box, 1..8 = Lesson Stages
+  renderedStage: -1,
+  navDirection: 0, // 1 = forward, -1 = backward, 0 = pop
   userName: "Sienna",
   pickedFriendIds: [],
   friendFeedback: "Tap the 4 friends who ARE coming to add their slices.",
   shakeId: null,
+  justPickedFriendId: null,
+  justAddedTokenIndex: -1,
   shrunkListAnim: false,
   swappedSetAnim: false,
   snappedDictAnim: false,
   droppedSliceIndices: [],
+  justDroppedIdx: null,
+  justAddedUniqueIndex: -1,
+  mergedFlavorName: null,
   justMergedCheese: false,
   bowlFeedback: "Tap all 4 slices to drop them into the Flavor Bowl.",
   activeFlagName: null,
   sliceAssignments: {},
+  justAssignedSliceIdx: null,
+  wrongSliceIdx: null,
   flagFeedback: "Step 1: Tap a Name Flag above. Step 2: Tap a matching pizza!",
   activeStoryId: null,
   matchedPairs: [],
+  justMatchedId: null,
+  wrongToolId: null,
   matchFeedback:
     "Match each party moment on the left to its Python tool on the right!",
   solvedQuiz: {},
@@ -58,10 +69,23 @@ const topStageLabelEl = document.getElementById("top-stage-label");
 const backBtn = document.getElementById("back-btn");
 const indicatorEl = document.getElementById("stage-indicator");
 
+function clearTransientAnims() {
+  state.justPickedFriendId = null;
+  state.justAddedTokenIndex = -1;
+  state.justDroppedIdx = null;
+  state.justAddedUniqueIndex = -1;
+  state.mergedFlavorName = null;
+  state.justAssignedSliceIdx = null;
+  state.wrongSliceIdx = null;
+  state.justMatchedId = null;
+  state.wrongToolId = null;
+}
+
 function resetProgressState() {
   state.pickedFriendIds = [];
   state.friendFeedback =
     "Tap the 4 friends who ARE coming to add their slices.";
+  state.shakeId = null;
   state.shrunkListAnim = false;
   state.swappedSetAnim = false;
   state.snappedDictAnim = false;
@@ -77,6 +101,7 @@ function resetProgressState() {
   state.matchFeedback =
     "Match each party moment on the left to its Python tool on the right!";
   state.solvedQuiz = {};
+  clearTransientAnims();
 }
 
 function isStageUnlocked() {
@@ -141,12 +166,61 @@ function renderProgress() {
   }
 }
 
-function renderQuiz(stageIdx, prompt, options) {
+const QUIZ_CONFIG = {
+  2: {
+    prompt: "Which Python tool keeps repeats in order?",
+    options: [
+      { text: "Set { ... }", correct: false },
+      { text: "List [ ... ]", correct: true },
+      { text: "Dictionary { k: v }", correct: false },
+    ],
+  },
+  3: {
+    prompt: 'What does [f["drink"] for f in friends if f["coming"]] give?',
+    options: [
+      { text: "A List of drinks, keeping repeats", correct: true },
+      { text: "A Set that deletes repeats", correct: false },
+    ],
+  },
+  4: {
+    prompt: "Which Python tool removes repeats automatically?",
+    options: [
+      { text: "List [ ... ]", correct: false },
+      { text: "Set { ... }", correct: true },
+      { text: "Dictionary { k: v }", correct: false },
+    ],
+  },
+  5: {
+    prompt: "Which full line gives ONLY unique toppings?",
+    options: [
+      { text: "[t for t in toppings]", correct: false },
+      { text: "{t for t in toppings}", correct: true },
+    ],
+  },
+  6: {
+    prompt: "Which Python tool connects pairs like Name → Pizza?",
+    options: [
+      { text: "List [ ... ]", correct: false },
+      { text: "Set { ... }", correct: false },
+      { text: "Dictionary { name: pizza }", correct: true },
+    ],
+  },
+  7: {
+    prompt: 'Why is there a colon ":" inside { }?',
+    options: [
+      { text: "To connect each Friend's Name to their Pizza", correct: true },
+      { text: "To delete all the cheese slices", correct: false },
+    ],
+  },
+};
+
+function renderQuiz(stageIdx) {
+  const cfg = QUIZ_CONFIG[stageIdx];
   const solved = !!state.solvedQuiz[stageIdx];
   return `
     <div class="quiz-box">
-      <div class="quiz-prompt">${prompt}</div>
-      ${options
+      <div class="quiz-prompt">${cfg.prompt}</div>
+      ${cfg.options
         .map((opt, i) => {
           const cls =
             solved && opt.correct ? "choice-btn correct" : "choice-btn";
@@ -160,23 +234,99 @@ function renderQuiz(stageIdx, prompt, options) {
   `;
 }
 
+// ---------- SVG Confetti Burst Helper (Stage 0) ----------
+function spawnSvgBurst(svgEl, cx, cy, count = 10) {
+  if (!svgEl) return;
+  const ns = "http://www.w3.org/2000/svg";
+  const colors = ["#FF8C42", "#FFD166", "#2F7D4D", "#E06D2B", "#FF5722"];
+  const group = document.createElementNS(ns, "g");
+
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.4 - 0.2);
+    const dist = 26 + Math.random() * 34;
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist - 10;
+    const shape =
+      i % 2 === 0
+        ? document.createElementNS(ns, "circle")
+        : document.createElementNS(ns, "rect");
+
+    if (i % 2 === 0) {
+      shape.setAttribute("cx", cx);
+      shape.setAttribute("cy", cy);
+      shape.setAttribute("r", String(3.2 + Math.random() * 2.5));
+    } else {
+      shape.setAttribute("x", cx - 3);
+      shape.setAttribute("y", cy - 2);
+      shape.setAttribute("width", "7");
+      shape.setAttribute("height", "4");
+      shape.setAttribute("rx", "1.5");
+    }
+    shape.setAttribute("fill", colors[i % colors.length]);
+    shape.setAttribute("class", "doodle-confetti-piece");
+    shape.style.setProperty("--tx", `${tx.toFixed(1)}px`);
+    shape.style.setProperty("--ty", `${ty.toFixed(1)}px`);
+    group.appendChild(shape);
+  }
+
+  svgEl.appendChild(group);
+  setTimeout(() => group.remove(), 900);
+}
+
+window.popDoodleBalloon = function (el, cx, cy) {
+  if (el.classList.contains("is-popped")) return;
+  const svgEl = el.closest("svg");
+  el.classList.add("is-popped");
+  spawnSvgBurst(svgEl, cx, cy, 12);
+  setTimeout(() => {
+    if (el.isConnected) el.classList.remove("is-popped");
+  }, 1500);
+};
+
+window.triggerDoodleGift = function (el, cx, cy) {
+  const svgEl = el.closest("svg");
+  el.classList.remove("is-triggered");
+  void el.getBoundingClientRect();
+  el.classList.add("is-triggered");
+  spawnSvgBurst(svgEl, cx, cy, 11);
+  setTimeout(() => {
+    if (el.isConnected) el.classList.remove("is-triggered");
+  }, 600);
+};
+
+window.spinDoodlePizza = function (el, cx, cy) {
+  const svgEl = el.closest("svg");
+  el.classList.remove("is-spinning");
+  void el.getBoundingClientRect();
+  el.classList.add("is-spinning");
+  spawnSvgBurst(svgEl, cx, cy, 12);
+  setTimeout(() => {
+    if (el.isConnected) el.classList.remove("is-spinning");
+  }, 680);
+};
+
 // ---------- Global Handlers ----------
 window.enterParty = function () {
+  state.navDirection = 1;
   state.stage = 1;
   render();
 };
 window.exitToHome = function () {
   resetProgressState();
+  state.navDirection = 0;
   state.stage = 0;
   render();
 };
 window.replayParty = function () {
   resetProgressState();
+  state.navDirection = -1;
   state.stage = 1;
   render();
 };
 window.goNext = function () {
   if (state.stage < STAGES.length) {
+    clearTransientAnims();
+    state.navDirection = 1;
     state.stage++;
     render();
   }
@@ -186,19 +336,31 @@ window.updateName = function (val) {
   state.userName = val.trim() || "Sienna";
   const badge = document.getElementById("live-host-name");
   if (badge) badge.textContent = `HOST: ${state.userName.toUpperCase()}`;
+  const badgeGroup = document.getElementById("live-host-badge");
+  if (badgeGroup) {
+    badgeGroup.classList.remove("badge-flash");
+    void badgeGroup.getBoundingClientRect();
+    badgeGroup.classList.add("badge-flash");
+  }
 };
 
 window.answerQuiz = function (stageIdx, optIdx, isCorrect) {
   if (isCorrect) {
     state.solvedQuiz[stageIdx] = true;
-    render();
+    renderProgress();
+    const quizSlot = document.getElementById(`quiz-slot-${stageIdx}`);
+    if (quizSlot) quizSlot.innerHTML = renderQuiz(stageIdx);
   } else {
     const note = document.getElementById(`quiz-status-${stageIdx}`);
     note.className = "status-note warn";
     note.textContent = "Not quite — think about what the story needs!";
     const tEl = document.getElementById("text-panel");
     const buttons = tEl.querySelectorAll(".choice-btn");
-    if (buttons[optIdx]) buttons[optIdx].classList.add("wrong");
+    if (buttons[optIdx]) {
+      buttons[optIdx].classList.remove("wrong");
+      void buttons[optIdx].offsetWidth;
+      buttons[optIdx].classList.add("wrong");
+    }
   }
 };
 
@@ -206,15 +368,20 @@ window.pickFriend = function (id) {
   const friend = FRIENDS.find((f) => f.id === id);
   if (!friend.coming) {
     state.shakeId = id;
+    state.justPickedFriendId = null;
+    state.justAddedTokenIndex = -1;
     state.friendFeedback = "🤧 Achoo! Aman is sick and can't make it today.";
     render();
     setTimeout(() => {
       state.shakeId = null;
-    }, 350);
+    }, 360);
     return;
   }
   if (!state.pickedFriendIds.includes(id)) {
+    state.shakeId = null;
     state.pickedFriendIds.push(id);
+    state.justPickedFriendId = id;
+    state.justAddedTokenIndex = state.pickedFriendIds.length - 1;
     state.friendFeedback =
       state.pickedFriendIds.length === 4
         ? "All 4 friends added! Notice 'Cheese' appears twice!"
@@ -224,14 +391,17 @@ window.pickFriend = function (id) {
 };
 
 window.triggerShrink = function () {
+  if (state.shrunkListAnim) return;
   state.shrunkListAnim = true;
   render();
 };
 window.triggerSwap = function () {
+  if (state.swappedSetAnim) return;
   state.swappedSetAnim = true;
   render();
 };
 window.triggerSnap = function () {
+  if (state.snappedDictAnim) return;
   state.snappedDictAnim = true;
   render();
 };
@@ -242,17 +412,30 @@ window.dropSlice = function (idx) {
   const existing = state.droppedSliceIndices.map(
     (i) => COMING_FRIENDS[i].pizza,
   );
+  const uniqueBefore = [...new Set(existing)];
   const isRepeat = existing.includes(slice.pizza);
+
   state.droppedSliceIndices.push(idx);
+  state.justDroppedIdx = idx;
   state.justMergedCheese = isRepeat;
+
+  if (isRepeat) {
+    state.justAddedUniqueIndex = -1;
+    state.mergedFlavorName = slice.pizza;
+  } else {
+    state.justAddedUniqueIndex = uniqueBefore.length;
+    state.mergedFlavorName = null;
+  }
+
   state.bowlFeedback = isRepeat
     ? `POOF! ✨ Repeat '${slice.pizza}' merged! Only unique flavors stay.`
-    : `Added '${slice.pizza}' flavor! (${new Set([...existing, slice.pizza]).size} unique so far)`;
+    : `Added '${slice.pizza}' flavor! (${uniqueBefore.length + 1} unique so far)`;
   render();
 };
 
 window.selectFlag = function (name) {
   if (Object.values(state.sliceAssignments).includes(name)) return;
+  clearTransientAnims();
   state.activeFlagName = name;
   const wanted = FRIENDS.find((f) => f.name === name).pizza;
   state.flagFeedback = `Flag '${name}' picked! Now tap a ${wanted} slice.`;
@@ -270,11 +453,18 @@ window.assignSlice = function (sliceIdx) {
   const chosenFriend = FRIENDS.find((f) => f.name === state.activeFlagName);
 
   if (targetSlice.pizza !== chosenFriend.pizza) {
+    state.wrongSliceIdx = sliceIdx;
+    state.justAssignedSliceIdx = null;
     state.flagFeedback = `${chosenFriend.name} asked for ${chosenFriend.pizza}, not ${targetSlice.pizza}!`;
     render();
+    setTimeout(() => {
+      state.wrongSliceIdx = null;
+    }, 380);
     return;
   }
   state.sliceAssignments[sliceIdx] = chosenFriend.name;
+  state.justAssignedSliceIdx = sliceIdx;
+  state.wrongSliceIdx = null;
   state.activeFlagName = null;
   const count = Object.keys(state.sliceAssignments).length;
   state.flagFeedback =
@@ -286,6 +476,7 @@ window.assignSlice = function (sliceIdx) {
 
 window.pickStoryCard = function (typeId) {
   if (state.matchedPairs.includes(typeId)) return;
+  clearTransientAnims();
   state.activeStoryId = typeId;
   state.matchFeedback = "Now click the matching Python tool on the right!";
   render();
@@ -300,23 +491,429 @@ window.pickToolCard = function (toolId) {
   if (state.matchedPairs.includes(toolId)) return;
   if (state.activeStoryId === toolId) {
     state.matchedPairs.push(toolId);
+    state.justMatchedId = toolId;
+    state.wrongToolId = null;
     state.activeStoryId = null;
     state.matchFeedback =
       state.matchedPairs.length === 3
         ? "🎉 All 3 candles lit! Exit and Replay are now unlocked!"
         : `Nice match! Candle ${state.matchedPairs.length} of 3 lit!`;
   } else {
+    state.justMatchedId = null;
+    state.wrongToolId = toolId;
     state.matchFeedback = "Not quite that one—think about repeats or pairs!";
+    setTimeout(() => {
+      state.wrongToolId = null;
+    }, 380);
   }
   render();
 };
+
+// ---------- Stage Dynamic Body Renderers ----------
+function buildStage2Body() {
+  const pickedPizzas = state.pickedFriendIds.map(
+    (id) => FRIENDS.find((f) => f.id === id).pizza,
+  );
+  const cheeseCount = pickedPizzas.filter((p) => p === "Cheese").length;
+
+  return `
+    <div class="friends-grid">
+      ${FRIENDS.map((f) => {
+        const picked = state.pickedFriendIds.includes(f.id);
+        const cls = [
+          "friend-tile",
+          picked ? "selected" : "",
+          state.justPickedFriendId === f.id ? "just-selected" : "",
+          !f.coming ? "sick" : "",
+          state.shakeId === f.id ? "shake" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return `
+          <div class="${cls}" onclick="pickFriend(${f.id})">
+            <span class="tile-emoji">${f.emoji}</span>
+            <div class="tile-name">${f.name}</div>
+            <div class="tile-sub">${f.coming ? f.pizza : f.note}</div>
+          </div>`;
+      }).join("")}
+    </div>
+    <div class="tray-box">
+      <div class="tray-label">
+        <span>🍕 Order Tray (${pickedPizzas.length} of 4 slices)</span>
+        ${cheeseCount === 2 ? `<span class="poof-badge">2× Cheese Kept!</span>` : ""}
+      </div>
+      <div class="token-row">
+        ${
+          pickedPizzas.length
+            ? pickedPizzas
+                .map((p, idx) => {
+                  const isNew = idx === state.justAddedTokenIndex;
+                  const isRepeat = p === "Cheese" && cheeseCount === 2;
+                  const cls = [
+                    "token",
+                    isNew ? "token-new" : "",
+                    isRepeat ? "token-repeat" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return `<span class="${cls}">'${p}'</span>`;
+                })
+                .join("")
+            : `<span class="tile-sub">Tap the 4 coming friends above...</span>`
+        }
+      </div>
+    </div>
+    <div class="status-note ${state.pickedFriendIds.length === 4 ? "good" : ""}">${state.friendFeedback}</div>
+  `;
+}
+
+function buildStage3Body() {
+  return `
+    <div class="anim-card ${state.shrunkListAnim ? "is-compressed" : ""}">
+      <h4>🐢 What You Already Know (4-Line For Loop)</h4>
+      <div class="code-snippet">slices = []
+<span class="code-line-highlight hl-dark">for f in friends</span>:
+    <span class="code-line-highlight hl-green">if f["coming"]</span>:
+        slices.append(<span class="code-line-highlight hl-orange">f["pizza"]</span>)</div>
+    </div>
+    <button class="anim-btn ${state.shrunkListAnim ? "done" : ""}" type="button" onclick="triggerShrink()">
+      ${state.shrunkListAnim ? "✓ Shrunk into 1 Line!" : "⚡ Click to Shrink Loop!"}
+    </button>
+    <div class="anim-card ${state.shrunkListAnim ? "glow" : ""}">
+      <h4>✨ 1-Line List Comprehension</h4>
+      ${
+        state.shrunkListAnim
+          ? `
+        <div class="piece-row">
+          <span class="piece-pill p-dark">[</span>
+          <span class="piece-pill p-orange">f["pizza"]</span>
+          <span class="piece-pill p-dark">for f in friends</span>
+          <span class="piece-pill p-green">if f["coming"]</span>
+          <span class="piece-pill p-dark">]</span>
+        </div>
+      `
+          : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines accordion-fold into 1!</p>`
+      }
+    </div>
+  `;
+}
+
+function buildStage4Body() {
+  const uniqueFlavors = [
+    ...new Set(state.droppedSliceIndices.map((i) => COMING_FRIENDS[i].pizza)),
+  ];
+  return `
+    <div class="slices-4grid">
+      ${COMING_FRIENDS.map((f, idx) => {
+        const used = state.droppedSliceIndices.includes(idx);
+        const cls = [
+          "slice-tile",
+          used ? "selected" : "",
+          state.justDroppedIdx === idx ? "just-selected" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return `
+          <div class="${cls}" onclick="dropSlice(${idx})">
+            <span class="tile-emoji">${f.emoji}</span>
+            <div class="tile-name">${f.pizza}</div>
+            <div class="tile-sub">${used ? "In bowl ✓" : "Tap slice"}</div>
+          </div>`;
+      }).join("")}
+    </div>
+    <div class="tray-box">
+      <div class="tray-label">
+        <span>🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</span>
+        ${state.justMergedCheese ? `<span class="poof-badge">POOF! ✨ Merged!</span>` : ""}
+      </div>
+      <div class="token-row">
+        ${
+          uniqueFlavors.length
+            ? uniqueFlavors
+                .map((fl, idx) => {
+                  const isNew = idx === state.justAddedUniqueIndex;
+                  const isMerged = fl === state.mergedFlavorName;
+                  const cls = [
+                    "token unique",
+                    isNew ? "token-new" : "",
+                    isMerged ? "token-merged" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return `<span class="${cls}">'${fl}'</span>`;
+                })
+                .join("")
+            : `<span class="tile-sub">Tap all 4 slices above...</span>`
+        }
+      </div>
+    </div>
+    <div class="status-note ${state.droppedSliceIndices.length === 4 ? "good" : ""}">${state.bowlFeedback}</div>
+  `;
+}
+
+function buildStage5Body() {
+  return `
+    <div class="anim-card ${state.swappedSetAnim ? "is-compressed" : ""}">
+      <h4>📦 Your 1-Line List (Has 2 Cheese Slices)</h4>
+      <div class="code-snippet">[f["pizza"] for f in friends if f["coming"]]</div>
+    </div>
+    <button class="anim-btn ${state.swappedSetAnim ? "done" : ""}" type="button" onclick="triggerSwap()">
+      ${state.swappedSetAnim ? "✓ Swapped to { Set }!" : "✨ Swap [ ] to { }!"}
+    </button>
+    <div class="anim-card ${state.swappedSetAnim ? "glow" : ""}">
+      <h4>🥗 1-Line Set Comprehension</h4>
+      ${
+        state.swappedSetAnim
+          ? `
+        <div class="piece-row" style="align-items:center;">
+          <span class="piece-pill p-orange pill-swap-bracket">{</span>
+          <span class="piece-pill p-dark">f["pizza"] for f in friends if f["coming"]</span>
+          <span class="piece-pill p-orange pill-swap-bracket">}</span>
+          <span class="sweep-ghost">🧹 'Cheese' dupe swept!</span>
+        </div>
+      `
+          : `<p class="tile-sub" style="margin-top:4px;">Click the button above to flip [ ] into { } and sweep away repeats!</p>`
+      }
+    </div>
+  `;
+}
+
+function buildStage6Body() {
+  const usedFlags = Object.values(state.sliceAssignments);
+  const assignedCount = Object.keys(state.sliceAssignments).length;
+  return `
+    <div class="flag-rack">
+      ${COMING_FRIENDS.map((f) => {
+        const used = usedFlags.includes(f.name);
+        const active = state.activeFlagName === f.name;
+        return `<div class="flag-chip ${active ? "active" : ""} ${used ? "used" : ""}" onclick="selectFlag('${f.name}')">🚩 ${f.name}</div>`;
+      }).join("")}
+    </div>
+    <div class="slices-4grid">
+      ${COMING_FRIENDS.map((f, idx) => {
+        const owner = state.sliceAssignments[idx];
+        const cls = [
+          "slice-tile",
+          owner ? "selected" : "",
+          state.justAssignedSliceIdx === idx ? "just-selected" : "",
+          state.wrongSliceIdx === idx ? "shake" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return `
+          <div class="${cls}" onclick="assignSlice(${idx})">
+            <span class="tile-emoji">${f.emoji}</span>
+            <div class="tile-name">${f.pizza}</div>
+            ${owner ? `<span class="flag-sticker">🚩 ${owner} ✓</span>` : `<div class="tile-sub">Needs flag</div>`}
+          </div>`;
+      }).join("")}
+    </div>
+    <div class="status-note ${assignedCount === 4 ? "good" : ""}">${state.flagFeedback}</div>
+  `;
+}
+
+function buildStage7Body() {
+  return `
+    <div class="anim-card ${state.snappedDictAnim ? "is-compressed" : ""}">
+      <h4>🐢 4-Line Loop Building Name Tags</h4>
+      <div class="code-snippet">tags = {}
+<span class="code-line-highlight hl-dark">for f in friends</span>:
+    <span class="code-line-highlight hl-green">if f["coming"]</span>:
+        tags[<span class="code-line-highlight hl-orange">f["name"]</span>] = <span class="code-line-highlight hl-orange">f["pizza"]</span></div>
+    </div>
+    <button class="anim-btn ${state.snappedDictAnim ? "done" : ""}" type="button" onclick="triggerSnap()">
+      ${state.snappedDictAnim ? "✓ Pairs Snapped into 1 Line!" : "🚩 Snap Pairs into 1 Line!"}
+    </button>
+    <div class="anim-card ${state.snappedDictAnim ? "glow" : ""}">
+      <h4>🚩 1-Line Dictionary Comprehension</h4>
+      ${
+        state.snappedDictAnim
+          ? `
+        <div class="piece-row">
+          <span class="piece-pill p-dark">{</span>
+          <span class="piece-pill p-orange pill-magnet-snap-l">f["name"]</span>
+          <span class="piece-pill p-dark">:</span>
+          <span class="piece-pill p-orange pill-magnet-snap-r">f["pizza"]</span>
+          <span class="piece-pill p-dark">for f in friends</span>
+          <span class="piece-pill p-green">if f["coming"]</span>
+          <span class="piece-pill p-dark">}</span>
+        </div>
+      `
+          : `<p class="tile-sub" style="margin-top:4px;">Click the button above to snap Name Flags & Pizzas into 1 line!</p>`
+      }
+    </div>
+  `;
+}
+
+function buildStage8BannerSvg() {
+  const doneCount = state.matchedPairs.length;
+  const allDone = doneCount === 3;
+  const justLitCandle = state.justMatchedId ? doneCount : -1;
+
+  const renderCandleFlame = (candleNum, cx) => {
+    if (doneCount < candleNum) {
+      return `<line x1="${cx}" y1="36" x2="${cx}" y2="42" stroke="#1E1E1E" stroke-width="2"/>`;
+    }
+    const justLitCls = justLitCandle === candleNum ? "just-lit" : "";
+    return `
+      <circle class="candle-halo" cx="${cx}" cy="33" r="11" fill="#FFD166" opacity="0.45"/>
+      <ellipse class="candle-flame ${justLitCls}" cx="${cx}" cy="34" rx="5" ry="8" fill="#FF5722"/>
+      <ellipse cx="${cx}" cy="35" rx="2.5" ry="4.5" fill="#FFD166"/>
+    `;
+  };
+
+  return `
+    <svg viewBox="0 0 600 118" xmlns="http://www.w3.org/2000/svg">
+      <rect width="600" height="118" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
+      <!-- Birthday Cake with 3 Candles that Light Up as You Match! -->
+      <rect x="46" y="64" width="110" height="38" rx="8" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+      <path d="M46 74 Q64 84 82 74 Q101 84 119 74 Q138 84 156 74" fill="none" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
+      <!-- Candle 1 -->
+      <rect x="68" y="42" width="8" height="22" rx="2" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.5"/>
+      ${renderCandleFlame(1, 72)}
+      <!-- Candle 2 -->
+      <rect x="97" y="42" width="8" height="22" rx="2" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="1.5"/>
+      ${renderCandleFlame(2, 101)}
+      <!-- Candle 3 -->
+      <rect x="126" y="42" width="8" height="22" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.5"/>
+      ${renderCandleFlame(3, 130)}
+
+      <text x="365" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
+        ${allDone ? "🎂 All 3 Candles Lit! Party Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
+      </text>
+      <text x="365" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#6B6B6B">
+        ${allDone ? "Exit and Replay Party are now unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
+      </text>
+      ${
+        allDone
+          ? `
+        <text class="victory-confetti" x="556" y="34" font-size="22">🎆</text>
+        <text class="victory-confetti" style="animation-delay:0.4s" x="536" y="96" font-size="20">✨</text>
+        <circle class="victory-confetti" style="animation-delay:0.2s" cx="190" cy="24" r="5" fill="#FF8C42"/>
+        <rect class="victory-confetti" style="animation-delay:0.6s" x="216" y="92" width="10" height="5" rx="2" fill="#2F7D4D"/>
+        <circle class="victory-confetti" style="animation-delay:0.9s" cx="510" cy="24" r="4.5" fill="#FFD166"/>
+      `
+          : ""
+      }
+    </svg>
+  `;
+}
+
+function buildStage8Body() {
+  const allDone = state.matchedPairs.length === 3;
+  return `
+    <div class="match-grid">
+      <div class="match-col">
+        <div class="match-card ${state.activeStoryId === "list" ? "active" : ""} ${state.matchedPairs.includes("list") ? "matched" : ""}" onclick="pickStoryCard('list')">
+          <strong>🍕 Order Every Slice</strong><br><span class="tile-sub">Keep repeats in order</span>
+        </div>
+        <div class="match-card ${state.activeStoryId === "set" ? "active" : ""} ${state.matchedPairs.includes("set") ? "matched" : ""}" onclick="pickStoryCard('set')">
+          <strong>🥗 Count Unique Flavors</strong><br><span class="tile-sub">Merge repeat flavors</span>
+        </div>
+        <div class="match-card ${state.activeStoryId === "dict" ? "active" : ""} ${state.matchedPairs.includes("dict") ? "matched" : ""}" onclick="pickStoryCard('dict')">
+          <strong>🚩 Stick Name Flags On</strong><br><span class="tile-sub">Connect Friend → Pizza</span>
+        </div>
+      </div>
+      <div class="match-col">
+        <div class="match-card ${state.matchedPairs.includes("set") ? "matched" : ""} ${state.wrongToolId === "set" ? "shake" : ""}" onclick="pickToolCard('set')">
+          <strong>{ Set Comprehension }</strong><br><span class="tile-sub">{f["pizza"] for f in friends}</span>
+        </div>
+        <div class="match-card ${state.matchedPairs.includes("dict") ? "matched" : ""} ${state.wrongToolId === "dict" ? "shake" : ""}" onclick="pickToolCard('dict')">
+          <strong>{ Dict: Comprehension }</strong><br><span class="tile-sub">{f["name"]: f["pizza"] ...}</span>
+        </div>
+        <div class="match-card ${state.matchedPairs.includes("list") ? "matched" : ""} ${state.wrongToolId === "list" ? "shake" : ""}" onclick="pickToolCard('list')">
+          <strong>[ List Comprehension ]</strong><br><span class="tile-sub">[f["pizza"] for f in friends]</span>
+        </div>
+      </div>
+    </div>
+    <div class="status-note ${allDone ? "good" : ""}">${state.matchFeedback}</div>
+  `;
+}
+
+function playStageEntrance() {
+  storyCardEl.classList.remove(
+    "stage-enter-forward",
+    "stage-enter-back",
+    "stage-enter-pop",
+  );
+  void storyCardEl.offsetWidth;
+  if (state.stage === 0) {
+    storyCardEl.classList.add("stage-enter-pop");
+  } else if (state.navDirection > 0) {
+    storyCardEl.classList.add("stage-enter-forward");
+  } else if (state.navDirection < 0) {
+    storyCardEl.classList.add("stage-enter-back");
+  }
+}
 
 // ---------- Main Render ----------
 function render() {
   const n = state.userName;
   renderProgress();
 
-  // STAGE 0: Google-Doodle Interactive Landing Card (No Waving Hands!)
+  // Fast incremental update if already on the same stage (prevents SVG flicker!)
+  if (state.renderedStage === state.stage && state.stage >= 2) {
+    if (state.stage === 2) {
+      const body = document.getElementById("stage2-body");
+      if (body) body.innerHTML = buildStage2Body();
+      return;
+    }
+    if (state.stage === 3) {
+      const body = document.getElementById("stage3-body");
+      if (body) body.innerHTML = buildStage3Body();
+      const quizSlot = document.getElementById("quiz-slot-3");
+      if (quizSlot && state.shrunkListAnim) {
+        quizSlot.innerHTML = renderQuiz(3);
+      }
+      return;
+    }
+    if (state.stage === 4) {
+      const body = document.getElementById("stage4-body");
+      if (body) body.innerHTML = buildStage4Body();
+      return;
+    }
+    if (state.stage === 5) {
+      const body = document.getElementById("stage5-body");
+      if (body) body.innerHTML = buildStage5Body();
+      const quizSlot = document.getElementById("quiz-slot-5");
+      if (quizSlot && state.swappedSetAnim) {
+        quizSlot.innerHTML = renderQuiz(5);
+      }
+      return;
+    }
+    if (state.stage === 6) {
+      const body = document.getElementById("stage6-body");
+      if (body) body.innerHTML = buildStage6Body();
+      return;
+    }
+    if (state.stage === 7) {
+      const body = document.getElementById("stage7-body");
+      if (body) body.innerHTML = buildStage7Body();
+      const quizSlot = document.getElementById("quiz-slot-7");
+      if (quizSlot && state.snappedDictAnim) {
+        quizSlot.innerHTML = renderQuiz(7);
+      }
+      return;
+    }
+    if (state.stage === 8) {
+      const banner = document.getElementById("stage8-banner");
+      if (banner) banner.innerHTML = buildStage8BannerSvg();
+      const body = document.getElementById("stage8-body");
+      if (body) body.innerHTML = buildStage8Body();
+      const statusRight = document.getElementById("stage8-right-status");
+      if (statusRight) {
+        const doneCount = state.matchedPairs.length;
+        const allDone = doneCount === 3;
+        statusRight.className = `status-note ${allDone ? "good" : ""}`;
+        statusRight.textContent = allDone
+          ? "✓ All 3 candles lit! Exit & Replay are unlocked!"
+          : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`;
+      }
+      return;
+    }
+  }
+
+  // STAGE 0: Google-Doodle Interactive Landing Card (Hover + Click Surprises!)
   if (state.stage === 0) {
     storyCardEl.innerHTML = `
       <div class="landing-box">
@@ -333,33 +930,37 @@ function render() {
             <polygon points="527,32 555,28 541,60" fill="#2F7D4D"/>
           </g>
 
-          <!-- Hoverable Balloon Left (Pops on Hover!) -->
-          <g class="doodle-balloon">
+          <!-- Interactive Balloon Left (Click to Pop with Confetti!) -->
+          <g class="doodle-balloon" onclick="popDoodleBalloon(this, 92, 112)">
             <line x1="92" y1="145" x2="92" y2="215" stroke="#7C685A" stroke-width="2"/>
             <ellipse cx="92" cy="112" rx="26" ry="33" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
             <ellipse cx="83" cy="100" rx="6" ry="10" fill="#FFD5B8" opacity="0.7"/>
             <text class="pop-burst" x="92" y="82" text-anchor="middle" font-size="22">💥</text>
           </g>
 
-          <!-- Hoverable Gift Box Left-Center (Jiggles & Sparkles!) -->
-          <g class="doodle-gift">
+          <!-- Interactive Gift Box Left-Center -->
+          <g class="doodle-gift" onclick="triggerDoodleGift(this, 182, 152)">
             <rect x="155" y="152" width="54" height="48" rx="6" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
             <rect x="177" y="152" width="10" height="48" fill="#FFD166"/>
             <rect x="150" y="140" width="64" height="14" rx="4" fill="#3B995E" stroke="#1E1E1E" stroke-width="2"/>
             <text class="gift-sparkle" x="182" y="132" text-anchor="middle" font-size="20">✨</text>
           </g>
 
-          <!-- Revolving Pizza Orbit (Toppings & Stars Orbiting!) -->
+          <!-- Revolving Pizza Orbit (Upright Toppings!) -->
           <g class="orbit-ring">
             <circle cx="320" cy="144" r="76" fill="none" stroke="#F3DEC9" stroke-width="2" stroke-dasharray="6,6"/>
-            <text x="320" y="64" text-anchor="middle" font-size="18">🧀</text>
-            <text x="400" y="150" text-anchor="middle" font-size="18">✨</text>
-            <text x="320" y="226" text-anchor="middle" font-size="18">🌽</text>
-            <text x="240" y="150" text-anchor="middle" font-size="18">🌶️</text>
+            <g class="orbit-item"><text x="320" y="70" text-anchor="middle" font-size="18">🧀</text></g>
+            <g class="orbit-item"><text x="396" y="150" text-anchor="middle" font-size="18">✨</text></g>
+            <g class="orbit-item"><text x="320" y="226" text-anchor="middle" font-size="18">🌽</text></g>
+            <g class="orbit-item"><text x="244" y="150" text-anchor="middle" font-size="18">🌶️</text></g>
           </g>
 
-          <!-- Hoverable Center Pizza -->
-          <g class="doodle-pizza">
+          <!-- Pizza Steam Wisps -->
+          <path class="pizza-steam" d="M302 96 Q296 84 303 74" fill="none" stroke="#FF8C42" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+          <path class="pizza-steam delay" d="M338 96 Q344 84 337 74" fill="none" stroke="#FF8C42" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+
+          <!-- Interactive Center Pizza -->
+          <g class="doodle-pizza" onclick="spinDoodlePizza(this, 320, 144)">
             <circle cx="320" cy="144" r="46" fill="#F4B942" stroke="#1E1E1E" stroke-width="2.5"/>
             <circle cx="320" cy="144" r="36" fill="#FFE082"/>
             <line x1="320" y1="108" x2="320" y2="180" stroke="#E09F3E" stroke-width="2"/>
@@ -370,14 +971,14 @@ function render() {
             <circle cx="336" cy="158" r="5" fill="#C85A32"/>
           </g>
 
-          <!-- Hoverable Party Popper Right-Center -->
-          <g class="doodle-gift">
+          <!-- Interactive Party Popper Right-Center -->
+          <g class="doodle-gift" onclick="triggerDoodleGift(this, 480, 148)">
             <polygon points="445,198 468,148 492,182" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
             <text class="gift-sparkle" x="488" y="136" text-anchor="middle" font-size="22">🎊</text>
           </g>
 
-          <!-- Hoverable Balloon Right -->
-          <g class="doodle-balloon" style="animation-delay: 0.7s;">
+          <!-- Interactive Balloon Right -->
+          <g class="doodle-balloon" style="animation-delay: 0.7s;" onclick="popDoodleBalloon(this, 548, 112)">
             <line x1="548" y1="145" x2="548" y2="215" stroke="#7C685A" stroke-width="2"/>
             <ellipse cx="548" cy="112" rx="26" ry="33" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
             <ellipse cx="539" cy="100" rx="6" ry="10" fill="#FFF8DC" opacity="0.7"/>
@@ -386,7 +987,7 @@ function render() {
 
           <!-- Hint label inside scene -->
           <text x="320" y="228" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600" fill="#A08B7A">
-            ✨ Tip: Hover over the balloons, pizza, or gift box!
+            ✨ Tip: Hover or click the balloons, pizza, or gift box!
           </text>
         </svg>
         <h1 class="landing-title">Birthday Party</h1>
@@ -396,6 +997,8 @@ function render() {
         <button class="enter-btn" type="button" onclick="enterParty()">Enter →</button>
       </div>
     `;
+    state.renderedStage = 0;
+    playStageEntrance();
     return;
   }
 
@@ -409,7 +1012,7 @@ function render() {
   const vEl = document.getElementById("visual-panel");
   const tEl = document.getElementById("text-panel");
 
-  // STAGE 1: Beloved Waving Host Character (Kept As-Is!)
+  // STAGE 1: Beloved Waving Host Character (With Blink, Hat Bounce & Live Badge Flash!)
   if (state.stage === 1) {
     vEl.innerHTML = `
       <div class="host-scene">
@@ -431,24 +1034,30 @@ function render() {
             <rect x="425" y="185" width="138" height="42" rx="21" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
             <text x="494" y="211" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#E06D2B">Save a slice! 🍕</text>
           </g>
-          <polygon points="272,102 328,102 300,40" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2.5"/>
-          <circle cx="300" cy="36" r="8" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
-          <circle cx="300" cy="140" r="40" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2.5"/>
-          <circle cx="286" cy="135" r="4" fill="#1E1E1E"/>
-          <circle cx="314" cy="135" r="4" fill="#1E1E1E"/>
-          <path d="M285 150 Q300 164 315 150" fill="none" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"/>
-          <g class="anim-wave-r">
-            <path d="M338 205 Q378 165 385 135" fill="none" stroke="#FFD8B8" stroke-width="16" stroke-linecap="round"/>
-            <path d="M338 205 Q378 165 385 135" fill="none" stroke="#1E1E1E" stroke-width="2.5" stroke-linecap="round"/>
-            <circle cx="387" cy="130" r="10" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2.5"/>
+          <g class="anim-host-breathe">
+            <g class="anim-hat-bounce">
+              <polygon points="272,102 328,102 300,40" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2.5"/>
+              <circle cx="300" cy="36" r="8" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
+            </g>
+            <circle cx="300" cy="140" r="40" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2.5"/>
+            <circle class="anim-eye-blink" cx="286" cy="135" r="4" fill="#1E1E1E"/>
+            <circle class="anim-eye-blink" cx="314" cy="135" r="4" fill="#1E1E1E"/>
+            <path d="M285 150 Q300 164 315 150" fill="none" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"/>
+            <g class="anim-wave-r">
+              <path d="M338 205 Q378 165 385 135" fill="none" stroke="#FFD8B8" stroke-width="16" stroke-linecap="round"/>
+              <path d="M338 205 Q378 165 385 135" fill="none" stroke="#1E1E1E" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="387" cy="130" r="10" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2.5"/>
+            </g>
+            <path d="M260 205 Q232 228 240 255" fill="none" stroke="#FFD8B8" stroke-width="16" stroke-linecap="round"/>
+            <path d="M250 265 Q250 185 300 185 Q350 185 350 265 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2.5"/>
           </g>
-          <path d="M260 205 Q232 228 240 255" fill="none" stroke="#FFD8B8" stroke-width="16" stroke-linecap="round"/>
-          <path d="M250 265 Q250 185 300 185 Q350 185 350 265 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2.5"/>
           <rect x="130" y="262" width="340" height="82" rx="14" fill="#FFFFFF" stroke="#F3DEC9" stroke-width="2.5"/>
-          <rect x="175" y="278" width="250" height="48" rx="10" fill="#1E1E1E"/>
-          <text id="live-host-name" x="300" y="308" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#FF8C42">
-            HOST: ${n.toUpperCase()}
-          </text>
+          <g id="live-host-badge">
+            <rect x="175" y="278" width="250" height="48" rx="10" fill="#1E1E1E"/>
+            <text id="live-host-name" x="300" y="308" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#FF8C42">
+              HOST: ${n.toUpperCase()}
+            </text>
+          </g>
         </svg>
       </div>
     `;
@@ -470,16 +1079,13 @@ function render() {
 
   // STAGE 2: Buzzing Phone + Flying Slices into Tray (List)
   else if (state.stage === 2) {
-    const pickedPizzas = state.pickedFriendIds.map(
-      (id) => FRIENDS.find((f) => f.id === id).pizza,
-    );
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="124" fill="#FFFFFF"/>
             <circle class="anim-signal-wave" cx="115" cy="62" r="38" fill="none" stroke="#FF8C42" stroke-width="3"/>
-            <circle class="anim-signal-wave" cx="115" cy="62" r="50" fill="none" stroke="#FFD166" stroke-width="2"/>
+            <circle class="anim-signal-wave" style="animation-delay:0.4s" cx="115" cy="62" r="50" fill="none" stroke="#FFD166" stroke-width="2"/>
             <g class="anim-phone-ring">
               <rect x="88" y="20" width="54" height="84" rx="10" fill="#1E1E1E"/>
               <rect x="94" y="28" width="42" height="62" rx="5" fill="#FFF3E6"/>
@@ -500,32 +1106,9 @@ function render() {
             </g>
           </svg>
         </div>
-        <div class="friends-grid">
-          ${FRIENDS.map((f) => {
-            const picked = state.pickedFriendIds.includes(f.id);
-            const cls = [
-              "friend-tile",
-              picked ? "selected" : "",
-              !f.coming ? "sick" : "",
-              state.shakeId === f.id ? "shake" : "",
-            ].join(" ");
-            return `
-              <div class="${cls}" onclick="pickFriend(${f.id})">
-                <span class="tile-emoji">${f.emoji}</span>
-                <div class="tile-name">${f.name}</div>
-                <div class="tile-sub">${f.coming ? f.pizza : f.note}</div>
-              </div>`;
-          }).join("")}
+        <div id="stage2-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage2Body()}
         </div>
-        <div class="tray-box">
-          <div class="tray-label">
-            <span>🍕 Order Tray (${pickedPizzas.length} of 4 slices)</span>
-          </div>
-          <div class="token-row">
-            ${pickedPizzas.length ? pickedPizzas.map((p) => `<span class="token">'${p}'</span>`).join("") : `<span class="tile-sub">Tap the 4 coming friends above...</span>`}
-          </div>
-        </div>
-        <div class="status-note ${state.pickedFriendIds.length === 4 ? "good" : ""}">${state.friendFeedback}</div>
       </div>
     `;
 
@@ -540,15 +1123,13 @@ function render() {
           Both Riya and Sneha want Cheese—so we MUST keep <strong>repeats</strong> in order!
         </p>
       </div>
-      ${renderQuiz(2, "Which Python tool keeps repeats in order?", [
-        { text: "Set { ... }", correct: false },
-        { text: "List [ ... ]", correct: true },
-        { text: "Dictionary { k: v }", correct: false },
-      ])}
+      <div id="quiz-slot-2">
+        ${renderQuiz(2)}
+      </div>
     `;
   }
 
-  // STAGE 3: Moving Conveyor Belt + Accordion Squish (List Comprehension)
+  // STAGE 3: Moving Conveyor Belt + Traveling Code Packet + Accordion Compression
   else if (state.stage === 3) {
     vEl.innerHTML = `
       <div class="anim-stage">
@@ -556,45 +1137,31 @@ function render() {
           <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="120" fill="#FFFFFF"/>
             <!-- Moving Dotted Conveyor Belt -->
-            <line class="belt-track" x1="35" y1="88" x2="565" y2="88" stroke="#E06D2B" stroke-width="5" stroke-linecap="round"/>
-            <rect x="30" y="22" width="160" height="58" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-            <text x="110" y="48" text-anchor="middle" font-size="22">🐢</text>
-            <text x="110" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">4-Line Loop</text>
-            <!-- Spinning Gear -->
-            <g class="anim-gear-spin">
-              <circle cx="295" cy="52" r="24" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="10,6"/>
-              <circle cx="295" cy="52" r="9" fill="#FF8C42"/>
+            <line class="belt-track" x1="35" y1="90" x2="565" y2="90" stroke="#E06D2B" stroke-width="5" stroke-linecap="round"/>
+            <!-- Traveling Code Packet on Belt -->
+            <g class="belt-packet">
+              <rect x="145" y="70" width="44" height="16" rx="5" fill="#FF8C42" stroke="#1E1E1E" stroke-width="1.5"/>
+              <text x="167" y="81" text-anchor="middle" font-family="Consolas, monospace" font-size="9" font-weight="bold" fill="#FFFFFF">[🍕]</text>
             </g>
-            <rect x="408" y="22" width="164" height="58" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
-            <text class="anim-twinkle" x="490" y="48" text-anchor="middle" font-size="22">⚡</text>
-            <text x="490" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
+            <rect x="30" y="20" width="160" height="58" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+            <text x="110" y="46" text-anchor="middle" font-size="22">🐢</text>
+            <text x="110" y="68" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">4-Line Loop</text>
+            <!-- Interlocking Spinning Gears -->
+            <g class="anim-gear-spin">
+              <circle cx="286" cy="50" r="22" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="9,6"/>
+              <circle cx="286" cy="50" r="8" fill="#FF8C42"/>
+            </g>
+            <g class="anim-gear-spin-reverse">
+              <circle cx="322" cy="56" r="15" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="4" stroke-dasharray="7,5"/>
+              <circle cx="322" cy="56" r="5" fill="#2F7D4D"/>
+            </g>
+            <rect x="408" y="20" width="164" height="58" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
+            <text class="anim-twinkle" x="490" y="46" text-anchor="middle" font-size="22">⚡</text>
+            <text x="490" y="68" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
           </svg>
         </div>
-        <div class="anim-card">
-          <h4>🐢 What You Already Know (4-Line For Loop)</h4>
-          <div class="code-snippet">slices = []
-for f in friends:
-    if f["coming"]:
-        slices.append(f["pizza"])</div>
-        </div>
-        <button class="anim-btn ${state.shrunkListAnim ? "done" : ""}" type="button" onclick="triggerShrink()">
-          ${state.shrunkListAnim ? "✓ Shrunk into 1 Line!" : "⚡ Click to Shrink Loop!"}
-        </button>
-        <div class="anim-card ${state.shrunkListAnim ? "glow" : ""}">
-          <h4>✨ 1-Line List Comprehension</h4>
-          ${
-            state.shrunkListAnim
-              ? `
-            <div class="piece-row">
-              <span class="piece-pill p-dark">[</span>
-              <span class="piece-pill p-orange">f["pizza"]</span>
-              <span class="piece-pill p-dark">for f in friends</span>
-              <span class="piece-pill p-green">if f["coming"]</span>
-              <span class="piece-pill p-dark">]</span>
-            </div>
-          `
-              : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines accordion-fold into 1!</p>`
-          }
+        <div id="stage3-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage3Body()}
         </div>
       </div>
     `;
@@ -607,39 +1174,31 @@ for f in friends:
           You already know that 4-line loop, ${n}. Click the button on the left to watch Python pack it into <strong>1 neat line</strong>!
         </p>
       </div>
-      ${
-        state.shrunkListAnim
-          ? renderQuiz(
-              3,
-              'What does [f["drink"] for f in friends if f["coming"]] give?',
-              [
-                { text: "A List of drinks, keeping repeats", correct: true },
-                { text: "A Set that deletes repeats", correct: false },
-              ],
-            )
-          : `<div class="status-note">👆 Click "Shrink Loop!" on the left first!</div>`
-      }
+      <div id="quiz-slot-3">
+        ${
+          state.shrunkListAnim
+            ? renderQuiz(3)
+            : `<div class="status-note">👆 Click "Shrink Loop!" on the left first!</div>`
+        }
+      </div>
     `;
   }
 
   // STAGE 4: Hungry Friend (Star Eyes + Tummy Rub) + Revolving Flavor Wheel + POOF Merge (Set)
   else if (state.stage === 4) {
-    const uniqueFlavors = [
-      ...new Set(state.droppedSliceIndices.map((i) => COMING_FRIENDS[i].pizza)),
-    ];
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
           <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
             <rect width="600" height="124" fill="#FFFFFF"/>
-            <!-- Revolving Flavor Wheel behind friend -->
-            <g class="anim-flavor-wheel" opacity="0.35">
+            <!-- Revolving Flavor Wheel behind friend with upright toppings -->
+            <g class="anim-flavor-wheel" opacity="0.4">
               <circle cx="95" cy="62" r="46" fill="none" stroke="#FF8C42" stroke-width="2" stroke-dasharray="5,5"/>
-              <text x="95" y="18" text-anchor="middle" font-size="14">🧀</text>
-              <text x="140" y="66" text-anchor="middle" font-size="14">🌽</text>
-              <text x="50" y="66" text-anchor="middle" font-size="14">🌶️</text>
+              <g class="anim-flavor-item"><text x="95" y="20" text-anchor="middle" font-size="14">🧀</text></g>
+              <g class="anim-flavor-item"><text x="140" y="66" text-anchor="middle" font-size="14">🌽</text></g>
+              <g class="anim-flavor-item"><text x="50" y="66" text-anchor="middle" font-size="14">🌶️</text></g>
             </g>
-            <!-- Hungry Friend Rubbing Tummy with Star Eyes (NO waving!) -->
+            <!-- Hungry Friend Rubbing Tummy with Star Eyes -->
             <circle cx="95" cy="46" r="22" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2.2"/>
             <text class="anim-twinkle" x="86" y="47" text-anchor="middle" font-size="11">⭐</text>
             <text class="anim-twinkle-delay" x="104" y="47" text-anchor="middle" font-size="11">⭐</text>
@@ -655,27 +1214,9 @@ for f in friends:
             <text x="373" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#E06D2B">How many DIFFERENT flavors are we tasting?!"</text>
           </svg>
         </div>
-        <div class="slices-4grid">
-          ${COMING_FRIENDS.map((f, idx) => {
-            const used = state.droppedSliceIndices.includes(idx);
-            return `
-              <div class="slice-tile ${used ? "selected" : ""}" onclick="dropSlice(${idx})">
-                <span class="tile-emoji">${f.emoji}</span>
-                <div class="tile-name">${f.pizza}</div>
-                <div class="tile-sub">${used ? "In bowl ✓" : "Tap slice"}</div>
-              </div>`;
-          }).join("")}
+        <div id="stage4-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage4Body()}
         </div>
-        <div class="tray-box">
-          <div class="tray-label">
-            <span>🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</span>
-            ${state.justMergedCheese ? `<span class="poof-badge">POOF! ✨ Merged!</span>` : ""}
-          </div>
-          <div class="token-row">
-            ${uniqueFlavors.length ? uniqueFlavors.map((fl) => `<span class="token unique">'${fl}'</span>`).join("") : `<span class="tile-sub">Tap all 4 slices above...</span>`}
-          </div>
-        </div>
-        <div class="status-note ${state.droppedSliceIndices.length === 4 ? "good" : ""}">${state.bowlFeedback}</div>
       </div>
     `;
 
@@ -690,15 +1231,13 @@ for f in friends:
           Drop the slices into the bowl and watch the repeat <code>'Cheese'</code> vanish with a <strong>POOF</strong>!
         </p>
       </div>
-      ${renderQuiz(4, "Which Python tool removes repeats automatically?", [
-        { text: "List [ ... ]", correct: false },
-        { text: "Set { ... }", correct: true },
-        { text: "Dictionary { k: v }", correct: false },
-      ])}
+      <div id="quiz-slot-4">
+        ${renderQuiz(4)}
+      </div>
     `;
   }
 
-  // STAGE 5: Bracket Flip + Sweeper Broom (Set Comprehension)
+  // STAGE 5: Bracket Swap + Broom Sweeping Duplicate (Set Comprehension)
   else if (state.stage === 5) {
     vEl.innerHTML = `
       <div class="anim-stage">
@@ -711,36 +1250,22 @@ for f in friends:
             </g>
             <path d="M155 62 L215 62" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
             <polygon points="212,52 230,62 212,72" fill="#FF8C42"/>
-            <g class="anim-bracket-flip" style="animation-delay: 0.4s;">
+            <g class="anim-bracket-flip" style="animation-delay: 0.45s;">
               <rect x="245" y="28" width="90" height="68" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
               <text x="290" y="72" text-anchor="middle" font-family="Consolas, monospace" font-size="32" font-weight="bold" fill="#24633C">{ }</text>
             </g>
             <!-- Sweeper Broom sweeping duplicate Cheese -->
-            <rect x="372" y="28" width="192" height="68" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
-            <text class="anim-broom-sweep" x="415" y="72" text-anchor="middle" font-size="28">🧹</text>
-            <text x="498" y="67" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#B84A18">Sweeps Repeats!</text>
+            <rect x="372" y="24" width="196" height="76" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
+            <text class="anim-broom-sweep" x="415" y="70" text-anchor="middle" font-size="28">🧹</text>
+            <g class="anim-swept-dupe">
+              <rect x="444" y="42" width="60" height="22" rx="6" fill="#FDECEB" stroke="#B83A2D" stroke-width="1.5"/>
+              <text x="474" y="57" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="bold" fill="#B83A2D">'Cheese'</text>
+            </g>
+            <text x="498" y="88" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#B84A18">Sweeps Repeats!</text>
           </svg>
         </div>
-        <div class="anim-card">
-          <h4>📦 Your 1-Line List (Has 2 Cheese Slices)</h4>
-          <div class="code-snippet">[f["pizza"] for f in friends if f["coming"]]</div>
-        </div>
-        <button class="anim-btn ${state.swappedSetAnim ? "done" : ""}" type="button" onclick="triggerSwap()">
-          ${state.swappedSetAnim ? "✓ Swapped to { Set }!" : "✨ Swap [ ] to { }!"}
-        </button>
-        <div class="anim-card ${state.swappedSetAnim ? "glow" : ""}">
-          <h4>🥗 1-Line Set Comprehension</h4>
-          ${
-            state.swappedSetAnim
-              ? `
-            <div class="piece-row">
-              <span class="piece-pill p-orange">{</span>
-              <span class="piece-pill p-dark">f["pizza"] for f in friends if f["coming"]</span>
-              <span class="piece-pill p-orange">}</span>
-            </div>
-          `
-              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to flip [ ] into { } and sweep away repeats!</p>`
-          }
+        <div id="stage5-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage5Body()}
         </div>
       </div>
     `;
@@ -753,21 +1278,18 @@ for f in friends:
           Since you already saw 1-line Lists, ${n}, you're one tiny click away from a Set! Swap <code>[ ]</code> for <code>{ }</code> on the left.
         </p>
       </div>
-      ${
-        state.swappedSetAnim
-          ? renderQuiz(5, "Which full line gives ONLY unique toppings?", [
-              { text: "[t for t in toppings]", correct: false },
-              { text: "{t for t in toppings}", correct: true },
-            ])
-          : `<div class="status-note">👆 Click "Swap [ ] to { }!" on the left first!</div>`
-      }
+      <div id="quiz-slot-5">
+        ${
+          state.swappedSetAnim
+            ? renderQuiz(5)
+            : `<div class="status-note">👆 Click "Swap [ ] to { }!" on the left first!</div>`
+        }
+      </div>
     `;
   }
 
-  // STAGE 6: Spinning Lazy Susan + Head-Tilting Friends + Flagging (Dictionary)
+  // STAGE 6: Spinning Lazy Susan (with Upright Toppings!) + Head-Tilting Friends + Flagging (Dictionary)
   else if (state.stage === 6) {
-    const usedFlags = Object.values(state.sliceAssignments);
-    const assignedCount = Object.keys(state.sliceAssignments).length;
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
@@ -781,13 +1303,15 @@ for f in friends:
             <path d="M60 110 Q60 72 85 72 Q110 72 110 110 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
             <text class="anim-twinkle" x="122" y="34" font-size="18" font-weight="bold" fill="#E06D2B">?</text>
 
-            <!-- Spinning Pizza Turntable in Middle -->
+            <!-- Spinning Pizza Turntable in Middle with Counter-Rotated Toppings -->
             <g class="anim-lazy-susan">
               <circle cx="300" cy="60" r="44" fill="#FFF6EE" stroke="#E5D2B0" stroke-width="3"/>
-              <text x="300" y="35" text-anchor="middle" font-size="18">🧀</text>
-              <text x="325" y="66" text-anchor="middle" font-size="18">🌽</text>
-              <text x="300" y="95" text-anchor="middle" font-size="18">🌶️</text>
-              <text x="275" y="66" text-anchor="middle" font-size="18">🧀</text>
+              <line x1="300" y1="18" x2="300" y2="102" stroke="#F3DEC9" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <line x1="258" y1="60" x2="342" y2="60" stroke="#F3DEC9" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <g class="anim-lazy-item"><text x="300" y="36" text-anchor="middle" font-size="18">🧀</text></g>
+              <g class="anim-lazy-item"><text x="326" y="66" text-anchor="middle" font-size="18">🌽</text></g>
+              <g class="anim-lazy-item"><text x="300" y="94" text-anchor="middle" font-size="18">🌶️</text></g>
+              <g class="anim-lazy-item"><text x="274" y="66" text-anchor="middle" font-size="18">🧀</text></g>
             </g>
 
             <!-- Head-tilting Friend Right -->
@@ -799,25 +1323,9 @@ for f in friends:
             <text class="anim-twinkle-delay" x="472" y="34" font-size="18" font-weight="bold" fill="#2F7D4D">?</text>
           </svg>
         </div>
-        <div class="flag-rack">
-          ${COMING_FRIENDS.map((f) => {
-            const used = usedFlags.includes(f.name);
-            const active = state.activeFlagName === f.name;
-            return `<div class="flag-chip ${active ? "active" : ""} ${used ? "used" : ""}" onclick="selectFlag('${f.name}')">🚩 ${f.name}</div>`;
-          }).join("")}
+        <div id="stage6-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage6Body()}
         </div>
-        <div class="slices-4grid">
-          ${COMING_FRIENDS.map((f, idx) => {
-            const owner = state.sliceAssignments[idx];
-            return `
-              <div class="slice-tile ${owner ? "selected" : ""}" onclick="assignSlice(${idx})">
-                <span class="tile-emoji">${f.emoji}</span>
-                <div class="tile-name">${f.pizza}</div>
-                ${owner ? `<span class="flag-sticker">🚩 ${owner} ✓</span>` : `<div class="tile-sub">Needs flag</div>`}
-              </div>`;
-          }).join("")}
-        </div>
-        <div class="status-note ${assignedCount === 4 ? "good" : ""}">${state.flagFeedback}</div>
       </div>
     `;
 
@@ -832,15 +1340,13 @@ for f in friends:
           Tap a <strong>Name Flag</strong>, then tap its matching pizza slice to label it!
         </p>
       </div>
-      ${renderQuiz(6, "Which Python tool connects pairs like Name → Pizza?", [
-        { text: "List [ ... ]", correct: false },
-        { text: "Set { ... }", correct: false },
-        { text: "Dictionary { name: pizza }", correct: true },
-      ])}
+      <div id="quiz-slot-6">
+        ${renderQuiz(6)}
+      </div>
     `;
   }
 
-  // STAGE 7: Floating Puzzle Pieces + Magnet Colon (Dictionary Comprehension)
+  // STAGE 7: Floating Puzzle Pieces + Magnetic Colon with Spark Rings (Dictionary Comprehension)
   else if (state.stage === 7) {
     vEl.innerHTML = `
       <div class="anim-stage">
@@ -851,6 +1357,8 @@ for f in friends:
               <rect x="60" y="34" width="140" height="50" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2.5"/>
               <text x="130" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#E06D2B">🚩 "Riya"</text>
             </g>
+            <circle class="anim-spark-ring" cx="300" cy="59" r="30" fill="none" stroke="#FF8C42" stroke-width="2.5"/>
+            <circle class="anim-spark-ring" style="animation-delay:0.5s" cx="300" cy="59" r="38" fill="none" stroke="#FFD166" stroke-width="2"/>
             <g class="anim-magnet-pulse">
               <circle cx="300" cy="59" r="24" fill="#1E1E1E"/>
               <text x="300" y="67" text-anchor="middle" font-family="Consolas, monospace" font-size="28" font-weight="bold" fill="#FF8C42">:</text>
@@ -861,31 +1369,8 @@ for f in friends:
             </g>
           </svg>
         </div>
-        <div class="anim-card">
-          <h4>🐢 4-Line Loop Building Name Tags</h4>
-          <div class="code-snippet">tags = {}
-for f in friends:
-    if f["coming"]:
-        tags[f["name"]] = f["pizza"]</div>
-        </div>
-        <button class="anim-btn ${state.snappedDictAnim ? "done" : ""}" type="button" onclick="triggerSnap()">
-          ${state.snappedDictAnim ? "✓ Pairs Snapped into 1 Line!" : "🚩 Snap Pairs into 1 Line!"}
-        </button>
-        <div class="anim-card ${state.snappedDictAnim ? "glow" : ""}">
-          <h4>🚩 1-Line Dictionary Comprehension</h4>
-          ${
-            state.snappedDictAnim
-              ? `
-            <div class="piece-row">
-              <span class="piece-pill p-dark">{</span>
-              <span class="piece-pill p-orange">f["name"] : f["pizza"]</span>
-              <span class="piece-pill p-dark">for f in friends</span>
-              <span class="piece-pill p-green">if f["coming"]</span>
-              <span class="piece-pill p-dark">}</span>
-            </div>
-          `
-              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to snap Name Flags & Pizzas into 1 line!</p>`
-          }
+        <div id="stage7-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage7Body()}
         </div>
       </div>
     `;
@@ -898,83 +1383,28 @@ for f in friends:
           Just like snapping flags onto slices, ${n}, Python uses a colon <code>:</code> like a magnet to connect each <strong>Name</strong> to their <strong>Pizza</strong>!
         </p>
       </div>
-      ${
-        state.snappedDictAnim
-          ? renderQuiz(7, 'Why is there a colon ":" inside { }?', [
-              {
-                text: "To connect each Friend's Name to their Pizza",
-                correct: true,
-              },
-              { text: "To delete all the cheese slices", correct: false },
-            ])
-          : `<div class="status-note">👆 Click "Snap Pairs into 1 Line!" first!</div>`
-      }
+      <div id="quiz-slot-7">
+        ${
+          state.snappedDictAnim
+            ? renderQuiz(7)
+            : `<div class="status-note">👆 Click "Snap Pairs into 1 Line!" first!</div>`
+        }
+      </div>
     `;
   }
 
-  // STAGE 8: 3-Candle Lighting Birthday Cake + Fireworks + Recap Mini-Game (No Waving Hands!)
+  // STAGE 8: 3-Candle Lighting Birthday Cake + Fireworks + Recap Mini-Game
   else if (state.stage === 8) {
     const doneCount = state.matchedPairs.length;
     const allDone = doneCount === 3;
     vEl.innerHTML = `
       <div class="scene-box">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 118" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="118" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
-            <!-- Birthday Cake with 3 Candles that Light Up as You Match! -->
-            <rect x="46" y="64" width="110" height="38" rx="8" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-            <path d="M46 74 Q64 84 82 74 Q101 84 119 74 Q138 84 156 74" fill="none" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
-            <!-- Candle 1 -->
-            <rect x="68" y="42" width="8" height="22" rx="2" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.5"/>
-            ${doneCount >= 1 ? `<ellipse class="candle-flame" cx="72" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="72" y1="36" x2="72" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
-            <!-- Candle 2 -->
-            <rect x="97" y="42" width="8" height="22" rx="2" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="1.5"/>
-            ${doneCount >= 2 ? `<ellipse class="candle-flame" cx="101" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="101" y1="36" x2="101" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
-            <!-- Candle 3 -->
-            <rect x="126" y="42" width="8" height="22" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.5"/>
-            ${doneCount >= 3 ? `<ellipse class="candle-flame" cx="130" cy="34" rx="5" ry="8" fill="#FF5722"/>` : `<line x1="130" y1="36" x2="130" y2="42" stroke="#1E1E1E" stroke-width="2"/>`}
-
-            <text x="365" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
-              ${allDone ? "🎂 All 3 Candles Lit! Party Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
-            </text>
-            <text x="365" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#6B6B6B">
-              ${allDone ? "Exit and Replay Party are now unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
-            </text>
-            ${
-              allDone
-                ? `
-              <text class="anim-twinkle" x="556" y="38" font-size="22">🎆</text>
-              <text class="anim-twinkle-delay" x="536" y="94" font-size="20">✨</text>
-            `
-                : ""
-            }
-          </svg>
+        <div id="stage8-banner" class="svg-banner-card">
+          ${buildStage8BannerSvg()}
         </div>
-        <div class="match-grid">
-          <div class="match-col">
-            <div class="match-card ${state.activeStoryId === "list" ? "active" : ""} ${state.matchedPairs.includes("list") ? "matched" : ""}" onclick="pickStoryCard('list')">
-              <strong>🍕 Order Every Slice</strong><br><span class="tile-sub">Keep repeats in order</span>
-            </div>
-            <div class="match-card ${state.activeStoryId === "set" ? "active" : ""} ${state.matchedPairs.includes("set") ? "matched" : ""}" onclick="pickStoryCard('set')">
-              <strong>🥗 Count Unique Flavors</strong><br><span class="tile-sub">Merge repeat flavors</span>
-            </div>
-            <div class="match-card ${state.activeStoryId === "dict" ? "active" : ""} ${state.matchedPairs.includes("dict") ? "matched" : ""}" onclick="pickStoryCard('dict')">
-              <strong>🚩 Stick Name Flags On</strong><br><span class="tile-sub">Connect Friend → Pizza</span>
-            </div>
-          </div>
-          <div class="match-col">
-            <div class="match-card ${state.matchedPairs.includes("set") ? "matched" : ""}" onclick="pickToolCard('set')">
-              <strong>{ Set Comprehension }</strong><br><span class="tile-sub">{f["pizza"] for f in friends}</span>
-            </div>
-            <div class="match-card ${state.matchedPairs.includes("dict") ? "matched" : ""}" onclick="pickToolCard('dict')">
-              <strong>{ Dict: Comprehension }</strong><br><span class="tile-sub">{f["name"]: f["pizza"] ...}</span>
-            </div>
-            <div class="match-card ${state.matchedPairs.includes("list") ? "matched" : ""}" onclick="pickToolCard('list')">
-              <strong>[ List Comprehension ]</strong><br><span class="tile-sub">[f["pizza"] for f in friends]</span>
-            </div>
-          </div>
+        <div id="stage8-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildStage8Body()}
         </div>
-        <div class="status-note ${allDone ? "good" : ""}">${state.matchFeedback}</div>
       </div>
     `;
 
@@ -989,15 +1419,20 @@ for f in friends:
           Light all <strong>3 birthday candles</strong> on the left to unlock <strong>Exit</strong> and <strong>Replay Party</strong>!
         </p>
       </div>
-      <div class="status-note ${allDone ? "good" : ""}">
+      <div id="stage8-right-status" class="status-note ${allDone ? "good" : ""}">
         ${allDone ? "✓ All 3 candles lit! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
       </div>
     `;
   }
+
+  state.renderedStage = state.stage;
+  playStageEntrance();
 }
 
 backBtn.addEventListener("click", () => {
   if (state.stage > 1) {
+    clearTransientAnims();
+    state.navDirection = -1;
     state.stage--;
     render();
   }
