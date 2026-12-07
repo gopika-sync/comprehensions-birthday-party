@@ -37,7 +37,7 @@ body {
   grid-template-rows: auto 1fr auto;
 }
 
-/* Landing Mode (Stage 0) hides progress & footer */
+/* Landing Mode (Stage 0) */
 body.is-landing .progress-wrap,
 body.is-landing .bottombar {
   display: none;
@@ -45,8 +45,8 @@ body.is-landing .bottombar {
 
 body.is-landing .story-card {
   grid-template-columns: 1fr;
-  max-width: 520px;
-  height: min(400px, 100%);
+  max-width: 680px;
+  height: min(470px, 100%);
 }
 
 /* ---------- Top Bar ---------- */
@@ -134,7 +134,7 @@ body.is-landing .story-card {
   width: 100%;
   max-width: 1060px;
   height: 100%;
-  max-height: 510px;
+  max-height: 520px;
   min-height: 0;
   background: var(--card-bg);
   border-radius: 16px;
@@ -151,38 +151,38 @@ body.is-landing .story-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   text-align: center;
-  padding: 36px;
-  background: radial-gradient(circle at top, #fff6ee 0%, #ffffff 70%);
-  gap: 16px;
+  padding: 20px 32px 26px;
+  background: radial-gradient(circle at top, #fff6ee 0%, #ffffff 75%);
+  gap: 8px;
 }
 
-.landing-emoji {
-  font-size: 64px;
-  animation: floatBob 2.4s ease-in-out infinite;
+.landing-svg {
+  width: 100%;
+  max-height: 225px;
 }
 
 .landing-title {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 34px;
+  font-size: 32px;
   color: var(--text-heading);
 }
 
 .landing-sub {
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--text-muted);
-  max-width: 340px;
-  line-height: 1.5;
+  max-width: 430px;
+  line-height: 1.45;
 }
 
 .enter-btn {
-  margin-top: 8px;
+  margin-top: 4px;
   background: var(--accent);
   color: #fff;
   border: none;
   border-radius: 10px;
-  padding: 12px 34px;
+  padding: 11px 36px;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -199,7 +199,7 @@ body.is-landing .story-card {
 .visual-panel {
   background: var(--tint-bg);
   border-right: 1px solid var(--tint-border);
-  padding: 18px 22px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -214,34 +214,27 @@ body.is-landing .story-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
-.scene-banner {
-  background: #fff;
-  border: 1px solid var(--tint-border);
-  border-radius: 10px;
-  padding: 9px 14px;
-  font-size: 13.5px;
-  color: var(--text-heading);
+.svg-banner-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid var(--tint-border);
+  border-radius: 12px;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.pill-badge {
-  background: var(--tint-bg);
-  border: 1px solid var(--tint-border);
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--eyebrow);
-  white-space: nowrap;
+.svg-banner-card svg {
+  width: 100%;
+  height: 122px;
+  display: block;
 }
 
-/* Stage 1 Animated Host Scene */
 .host-scene {
   width: 100%;
   height: 100%;
@@ -252,58 +245,26 @@ body.is-landing .story-card {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 10px;
+  padding: 8px;
 }
 
 .host-svg {
   width: 100%;
   height: 100%;
-  max-height: 360px;
-}
-
-.wave-arm {
-  transform-box: fill-box;
-  transform-origin: 15% 85%;
-  animation: waveArm 1.4s ease-in-out infinite;
-}
-
-.chat-pop-1 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: popBubble 3.2s ease-in-out infinite;
-}
-
-.chat-pop-2 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: popBubble 3.2s ease-in-out 0.9s infinite;
-}
-
-.chat-pop-3 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: popBubble 3.2s ease-in-out 1.8s infinite;
-}
-
-.confetti-dot {
-  animation: confettiDrift 2.8s ease-in-out infinite;
-}
-
-.confetti-dot.delay {
-  animation-delay: 1.2s;
+  max-height: 365px;
 }
 
 /* Interactive Tiles */
 .friends-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+  gap: 9px;
 }
 
 .slices-4grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 
 .friend-tile,
@@ -313,7 +274,7 @@ body.is-landing .story-card {
   background: #fff;
   border: 2px solid var(--tint-border);
   border-radius: 12px;
-  padding: 10px 8px;
+  padding: 8px 6px;
   text-align: center;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
@@ -348,40 +309,40 @@ body.is-landing .story-card {
   background: var(--error-bg);
 }
 
-.tile-emoji { font-size: 26px; display: block; margin-bottom: 4px; }
-.tile-name  { font-weight: 700; font-size: 13px; color: var(--text-heading); }
-.tile-sub   { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.tile-emoji { font-size: 23px; display: block; margin-bottom: 2px; }
+.tile-name  { font-weight: 700; font-size: 12.5px; color: var(--text-heading); }
+.tile-sub   { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
 .tray-box {
   background: #fff;
   border: 2px dashed var(--tint-border);
   border-radius: 12px;
-  padding: 10px 14px;
-  min-height: 70px;
+  padding: 9px 12px;
+  min-height: 62px;
 }
 
 .tray-label {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--eyebrow);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .token-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
   align-items: center;
 }
 
 .token {
   background: var(--tint-bg);
   border: 1px solid var(--tint-border);
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-heading);
   animation: popIn 0.25s ease;
@@ -401,9 +362,9 @@ body.is-landing .story-card {
 }
 
 .flag-chip {
-  padding: 8px 14px;
+  padding: 7px 14px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-heading);
 }
 
@@ -411,6 +372,7 @@ body.is-landing .story-card {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
+  animation: flagWave 0.9s ease-in-out infinite;
 }
 
 .flag-chip.used {
@@ -421,13 +383,14 @@ body.is-landing .story-card {
 
 .flag-sticker {
   display: inline-block;
-  margin-top: 6px;
-  padding: 3px 8px;
+  margin-top: 4px;
+  padding: 2px 8px;
   border-radius: 6px;
   background: var(--accent);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
+  animation: stampDrop 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 /* Interactive Code Animation Stage (Stages 3, 5, 7) */
@@ -437,14 +400,14 @@ body.is-landing .story-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .anim-card {
   background: #fff;
   border: 1.5px solid var(--tint-border);
   border-radius: 12px;
-  padding: 12px 15px;
+  padding: 10px 14px;
   transition: all 0.35s ease;
 }
 
@@ -455,11 +418,11 @@ body.is-landing .story-card {
 }
 
 .anim-card h4 {
-  font-size: 12px;
+  font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--eyebrow);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .anim-btn {
@@ -468,12 +431,16 @@ body.is-landing .story-card {
   color: #fff;
   border: none;
   border-radius: 999px;
-  padding: 9px 22px;
-  font-size: 13.5px;
+  padding: 8px 22px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(255, 140, 66, 0.25);
   transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.anim-btn:not(.done) {
+  animation: softPulse 1.8s ease-in-out infinite;
 }
 
 .anim-btn:hover {
@@ -491,18 +458,22 @@ body.is-landing .story-card {
 .piece-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 7px;
+  margin-top: 4px;
 }
 
 .piece-pill {
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 8px;
   font-family: "Consolas", monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  animation: popIn 0.25s ease;
+  animation: slideAssemble 0.35s ease backwards;
 }
+.piece-pill:nth-child(2) { animation-delay: 0.08s; }
+.piece-pill:nth-child(3) { animation-delay: 0.16s; }
+.piece-pill:nth-child(4) { animation-delay: 0.24s; }
+.piece-pill:nth-child(5) { animation-delay: 0.32s; }
 
 .p-orange { background: #fff0e5; color: #b84a18; border: 1px solid #f7c7a8; }
 .p-green  { background: #eaf6ee; color: #24633c; border: 1px solid #b5dfc4; }
@@ -512,19 +483,136 @@ body.is-landing .story-card {
 .match-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 
 .match-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .match-card {
-  padding: 11px 12px;
-  font-size: 13px;
+  padding: 9px 12px;
+  font-size: 12.5px;
   text-align: left;
+}
+
+.match-card.matched {
+  animation: celebratePop 0.35s ease;
+}
+
+/* ---------- SVG Animations Across All Stages ---------- */
+.anim-wave-r {
+  transform-box: fill-box;
+  transform-origin: 15% 85%;
+  animation: waveArm 1.3s ease-in-out infinite;
+}
+
+.anim-wave-l {
+  transform-box: fill-box;
+  transform-origin: 85% 85%;
+  animation: waveArmLeft 1.3s ease-in-out infinite;
+}
+
+.anim-float-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: floatBob 2.6s ease-in-out infinite;
+}
+
+.anim-float-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: floatBob 2.6s ease-in-out 0.7s infinite;
+}
+
+.anim-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: gentleSway 3s ease-in-out infinite;
+}
+
+.anim-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkleStar 1.6s ease-in-out infinite;
+}
+
+.anim-twinkle-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkleStar 1.6s ease-in-out 0.8s infinite;
+}
+
+.anim-phone-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: phoneBuzzBig 1.6s ease-in-out infinite;
+}
+
+.anim-signal-wave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: signalPulse 1.6s ease-out infinite;
+}
+
+.anim-gear-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spinSlow 4s linear infinite;
+}
+
+.anim-jump-cheer {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: jumpCheer 1.1s ease-in-out infinite;
+}
+
+.anim-merge-left {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slideMergeLeft 2.4s ease-in-out infinite;
+}
+
+.anim-merge-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slideMergeRight 2.4s ease-in-out infinite;
+}
+
+.anim-magnet-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: magnetPulse 1.4s ease-in-out infinite;
+}
+
+.chat-pop-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popBubble 3s ease-in-out infinite;
+}
+
+.chat-pop-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popBubble 3s ease-in-out 0.8s infinite;
+}
+
+.chat-pop-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popBubble 3s ease-in-out 1.6s infinite;
+}
+
+.confetti-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: confettiDrift 2.5s ease-in-out infinite;
+}
+
+.confetti-dot.delay {
+  animation-delay: 1.1s;
 }
 
 /* ---------- Right 35% Text Panel ---------- */
@@ -569,7 +657,7 @@ body.is-landing .story-card {
   border-radius: 8px;
   padding: 8px 10px;
   font-family: "Consolas", "Courier New", monospace;
-  font-size: 12px;
+  font-size: 11.8px;
   line-height: 1.4;
   color: var(--text-heading);
   white-space: pre-wrap;
@@ -729,6 +817,7 @@ body.is-landing .story-card {
   cursor: not-allowed;
 }
 
+/* ---------- Keyframes ---------- */
 @keyframes popIn {
   from { transform: scale(0.85); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
@@ -736,7 +825,12 @@ body.is-landing .story-card {
 
 @keyframes floatBob {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes gentleSway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
 }
 
 @keyframes shake {
@@ -747,69 +841,66 @@ body.is-landing .story-card {
 
 @keyframes waveArm {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-22deg); }
+  50% { transform: rotate(-24deg); }
+}
+
+@keyframes waveArmLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(24deg); }
 }
 
 @keyframes popBubble {
-  0%, 100% { transform: translateY(0px) scale(0.97); opacity: 0.9; }
-  50% { transform: translateY(-6px) scale(1.03); opacity: 1; }
+  0%, 100% { transform: translateY(0px) scale(0.96); opacity: 0.9; }
+  50% { transform: translateY(-6px) scale(1.04); opacity: 1; }
 }
 
 @keyframes confettiDrift {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(8px) rotate(18deg); }
+  50% { transform: translateY(10px) rotate(22deg); }
 }
 
-
-
-/* ---------- Story-Connected Animations (Stages 2–8) ---------- */
-
-/* Stage 2: Buzzing phone icon */
-.buzz-icon {
-  display: inline-block;
-  animation: phoneBuzz 2.2s ease-in-out infinite;
+@keyframes twinkleStar {
+  0%, 100% { transform: scale(0.75); opacity: 0.5; }
+  50% { transform: scale(1.2); opacity: 1; }
 }
 
-/* Stage 3, 5, 7: Gentle pulse on interactive action button */
-.anim-btn:not(.done) {
-  animation: softPulse 1.8s ease-in-out infinite;
+@keyframes phoneBuzzBig {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  66% { transform: rotate(-10deg); }
+  72% { transform: rotate(10deg); }
+  78% { transform: rotate(-8deg); }
+  84% { transform: rotate(8deg); }
+  90% { transform: rotate(-4deg); }
 }
 
-/* Stage 3, 5, 7: Staggered 1-line comprehension assembly */
-.piece-pill {
-  animation: slideAssemble 0.35s ease backwards;
-}
-.piece-pill:nth-child(2) { animation-delay: 0.08s; }
-.piece-pill:nth-child(3) { animation-delay: 0.16s; }
-.piece-pill:nth-child(4) { animation-delay: 0.24s; }
-.piece-pill:nth-child(5) { animation-delay: 0.32s; }
-
-/* Stage 4: Excited bouncing friend */
-.bounce-icon {
-  display: inline-block;
-  animation: excitedBounce 1.1s ease-in-out infinite;
+@keyframes signalPulse {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
 }
 
-/* Stage 6: Waving active Name Flag & stamp-drop sticker */
-.flag-chip.active {
-  animation: flagWave 0.9s ease-in-out infinite;
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-.flag-sticker {
-  animation: stampDrop 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+@keyframes jumpCheer {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
 }
 
-/* Stage 8: Celebration bounce on matched cards */
-.match-card.matched {
-  animation: celebratePop 0.35s ease;
+@keyframes slideMergeLeft {
+  0%, 100% { transform: translateX(0px); opacity: 1; }
+  50% { transform: translateX(34px) scale(0.92); opacity: 0.8; }
 }
 
-@keyframes phoneBuzz {
-  0%, 75%, 100% { transform: rotate(0deg); }
-  80% { transform: rotate(-14deg); }
-  85% { transform: rotate(14deg); }
-  90% { transform: rotate(-10deg); }
-  95% { transform: rotate(10deg); }
+@keyframes slideMergeRight {
+  0%, 100% { transform: translateX(0px); opacity: 1; }
+  50% { transform: translateX(-34px) scale(0.92); opacity: 0.8; }
+}
+
+@keyframes magnetPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
 }
 
 @keyframes softPulse {
@@ -820,11 +911,6 @@ body.is-landing .story-card {
 @keyframes slideAssemble {
   from { transform: translateY(8px) scale(0.9); opacity: 0; }
   to { transform: translateY(0) scale(1); opacity: 1; }
-}
-
-@keyframes excitedBounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-4px) scale(1.12); }
 }
 
 @keyframes flagWave {

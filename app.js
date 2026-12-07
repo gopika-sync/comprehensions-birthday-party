@@ -1,5 +1,5 @@
 // =========================================================
-// PyBe: The Birthday Pizza Party (Stage 0 Landing + 8 Stages)
+// PyBe: The Birthday Pizza Party (Full Animated Edition)
 // =========================================================
 
 const FRIENDS = [
@@ -313,14 +313,76 @@ function render() {
   const n = state.userName;
   renderProgress();
 
-  // STAGE 0: Main Landing Page ("Birthday Party" + "Enter")
+  // STAGE 0: Rich Animated Main Landing Page ("Birthday Party" + "Enter")
   if (state.stage === 0) {
     storyCardEl.innerHTML = `
       <div class="landing-box">
-        <div class="landing-emoji">🎈🍕🎉</div>
+        <svg class="landing-svg" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="6" width="620" height="218" rx="18" fill="#FFF9F2" stroke="#F3DEC9" stroke-width="2"/>
+          <!-- Swaying Party Bunting -->
+          <g class="anim-sway">
+            <path d="M35 20 Q320 58 605 20" fill="none" stroke="#8E3D1E" stroke-width="2.5"/>
+            <polygon points="85,28 113,32 99,60" fill="#FF8C42"/>
+            <polygon points="165,36 193,39 179,67" fill="#FFD166"/>
+            <polygon points="245,42 273,43 259,71" fill="#2F7D4D"/>
+            <polygon points="367,43 395,42 381,71" fill="#FF8C42"/>
+            <polygon points="447,39 475,36 461,67" fill="#FFD166"/>
+            <polygon points="527,32 555,28 541,60" fill="#2F7D4D"/>
+          </g>
+          <!-- Floating Balloons -->
+          <g class="anim-float-1">
+            <line x1="78" y1="138" x2="78" y2="198" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="78" cy="106" rx="24" ry="30" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="70" cy="96" rx="6" ry="9" fill="#FFD5B8" opacity="0.7"/>
+          </g>
+          <g class="anim-float-2">
+            <line x1="562" y1="138" x2="562" y2="198" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="562" cy="106" rx="24" ry="30" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="554" cy="96" rx="6" ry="9" fill="#FFF8DC" opacity="0.7"/>
+          </g>
+          <!-- Left Cheering Mini Character -->
+          <g>
+            <circle cx="170" cy="128" r="24" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+            <circle cx="162" cy="125" r="3" fill="#1E1E1E"/>
+            <circle cx="178" cy="125" r="3" fill="#1E1E1E"/>
+            <path d="M162 135 Q170 143 178 135" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M142 200 Q142 154 170 154 Q198 154 198 200 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
+            <g class="anim-wave-r">
+              <path d="M196 168 Q218 140 222 118" fill="none" stroke="#FFD8B8" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="222" cy="116" r="6" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+            </g>
+          </g>
+          <!-- Right Cheering Mini Character -->
+          <g>
+            <circle cx="470" cy="128" r="24" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+            <circle cx="462" cy="125" r="3" fill="#1E1E1E"/>
+            <circle cx="478" cy="125" r="3" fill="#1E1E1E"/>
+            <path d="M462 135 Q470 143 478 135" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M442 200 Q442 154 470 154 Q498 154 498 200 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <g class="anim-wave-l">
+              <path d="M444 168 Q422 140 418 118" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="418" cy="116" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+            </g>
+          </g>
+          <!-- Center Pizza & Sparkles -->
+          <rect x="235" y="182" width="170" height="16" rx="8" fill="#8E3D1E"/>
+          <circle cx="320" cy="142" r="46" fill="#F4B942" stroke="#1E1E1E" stroke-width="2.5"/>
+          <circle cx="320" cy="142" r="36" fill="#FFE082"/>
+          <line x1="320" y1="106" x2="320" y2="178" stroke="#E09F3E" stroke-width="2"/>
+          <line x1="284" y1="142" x2="356" y2="142" stroke="#E09F3E" stroke-width="2"/>
+          <circle cx="305" cy="126" r="5" fill="#C85A32"/>
+          <circle cx="335" cy="128" r="5" fill="#C85A32"/>
+          <circle cx="306" cy="158" r="5" fill="#2F7D4D"/>
+          <circle cx="336" cy="156" r="5" fill="#C85A32"/>
+          <text class="anim-twinkle" x="260" y="96" font-size="18">✨</text>
+          <text class="anim-twinkle-delay" x="368" y="96" font-size="18">✨</text>
+          <!-- Drifting Confetti -->
+          <circle class="confetti-dot" cx="122" cy="78" r="5" fill="#FF8C42"/>
+          <circle class="confetti-dot delay" cx="515" cy="78" r="5" fill="#2F7D4D"/>
+        </svg>
         <h1 class="landing-title">Birthday Party</h1>
         <p class="landing-sub">
-          Get ready to plan an awesome pizza party for your friends—and learn a cool Python shortcut along the way!
+          Plan an awesome pizza party for your friends—with waving guests, buzzing phones, and a cool Python shortcut!
         </p>
         <button class="enter-btn" type="button" onclick="enterParty()">Enter →</button>
       </div>
@@ -328,7 +390,7 @@ function render() {
     return;
   }
 
-  // Restore 65% / 35% two-column layout if coming from Stage 0
+  // Restore 65% / 35% two-column layout
   if (!document.getElementById("visual-panel")) {
     storyCardEl.innerHTML = `
       <div id="visual-panel" class="visual-panel"></div>
@@ -366,7 +428,7 @@ function render() {
           <circle cx="286" cy="135" r="4" fill="#1E1E1E"/>
           <circle cx="314" cy="135" r="4" fill="#1E1E1E"/>
           <path d="M285 150 Q300 164 315 150" fill="none" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"/>
-          <g class="wave-arm">
+          <g class="anim-wave-r">
             <path d="M338 205 Q378 165 385 135" fill="none" stroke="#FFD8B8" stroke-width="16" stroke-linecap="round"/>
             <path d="M338 205 Q378 165 385 135" fill="none" stroke="#1E1E1E" stroke-width="2.5" stroke-linecap="round"/>
             <circle cx="387" cy="130" r="10" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2.5"/>
@@ -397,16 +459,40 @@ function render() {
     `;
   }
 
-  // STAGE 2: Interactive Party Replies (List)
+  // STAGE 2: Big Buzzing Phone SVG + Tap Friends (List)
   else if (state.stage === 2) {
     const pickedPizzas = state.pickedFriendIds.map(
       (id) => FRIENDS.find((f) => f.id === id).pizza,
     );
     vEl.innerHTML = `
       <div class="scene-box">
-        <div class="scene-banner">
-          <span><strong><span class="buzz-icon">📱</span> Party Group Chat</strong> — Tap friends who ARE coming!</span>
-          <span class="pill-badge">${state.pickedFriendIds.length} of 4 added</span>
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="124" fill="#FFFFFF"/>
+            <!-- Radiating Signal Waves -->
+            <circle class="anim-signal-wave" cx="115" cy="62" r="38" fill="none" stroke="#FF8C42" stroke-width="3"/>
+            <circle class="anim-signal-wave" cx="115" cy="62" r="50" fill="none" stroke="#FFD166" stroke-width="2"/>
+            <!-- Buzzing Phone -->
+            <g class="anim-phone-ring">
+              <rect x="88" y="20" width="54" height="84" rx="10" fill="#1E1E1E"/>
+              <rect x="94" y="28" width="42" height="62" rx="5" fill="#FFF3E6"/>
+              <text x="115" y="64" text-anchor="middle" font-size="22">🍕</text>
+              <circle cx="115" cy="96" r="3.5" fill="#FF8C42"/>
+            </g>
+            <!-- Popping Chat Replies -->
+            <g class="chat-pop-1">
+              <rect x="180" y="20" width="175" height="36" rx="18" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+              <text x="267" y="43" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E">Riya: Cheese please! 🧀</text>
+            </g>
+            <g class="chat-pop-2">
+              <rect x="372" y="20" width="195" height="36" rx="18" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="2"/>
+              <text x="469" y="43" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#24633C">Sneha: Cheese too! 🧀</text>
+            </g>
+            <g class="chat-pop-3">
+              <rect x="215" y="68" width="290" height="36" rx="18" fill="#FDECEB" stroke="#F5C2BE" stroke-width="2"/>
+              <text x="360" y="91" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#B83A2D">Aman: Sorry, I'm sick 🤒 (Skip me!)</text>
+            </g>
+          </svg>
         </div>
         <div class="friends-grid">
           ${FRIENDS.map((f) => {
@@ -426,7 +512,7 @@ function render() {
           }).join("")}
         </div>
         <div class="tray-box">
-          <div class="tray-label">🍕 Order Tray (${pickedPizzas.length} slices)</div>
+          <div class="tray-label">🍕 Order Tray (${pickedPizzas.length} of 4 slices)</div>
           <div class="token-row">
             ${pickedPizzas.length ? pickedPizzas.map((p) => `<span class="token">'${p}'</span>`).join("") : `<span class="tile-sub">Tap the 4 coming friends above...</span>`}
           </div>
@@ -440,10 +526,10 @@ function render() {
         <div class="eyebrow">PART 1 · COUNTING SLICES</div>
         <h2 class="stage-title">The Party Replies</h2>
         <p class="story-copy">
-          ${n}, your phone is buzzing! Four friends are coming, and Aman just texted that he's sick.
+          ${n}, your phone is buzzing non-stop! Four friends are coming, and Aman just texted that he's sick.
         </p>
         <p class="story-copy">
-          Both Riya and Sneha want Cheese—so we MUST keep <strong>repeats</strong> in order so nobody goes hungry!
+          Both Riya and Sneha want Cheese—so we MUST keep <strong>repeats</strong> in order!
         </p>
       </div>
       ${renderQuiz(2, "Which Python tool keeps repeats in order?", [
@@ -454,10 +540,31 @@ function render() {
     `;
   }
 
-  // STAGE 3: Interactive "Shrink the Loop" Animation
+  // STAGE 3: Animated Loop-Shrinking Machine (List Comprehension)
   else if (state.stage === 3) {
     vEl.innerHTML = `
       <div class="anim-stage">
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="120" fill="#FFFFFF"/>
+            <!-- Slow 4-Line Side -->
+            <rect x="26" y="22" width="165" height="76" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+            <text class="anim-float-1" x="108" y="56" text-anchor="middle" font-size="26">🐢</text>
+            <text x="108" y="82" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#7C685A">4-Line Loop</text>
+            <!-- Spinning Gear & Arrow -->
+            <g class="anim-gear-spin">
+              <circle cx="295" cy="60" r="24" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="10,6"/>
+              <circle cx="295" cy="60" r="9" fill="#FF8C42"/>
+            </g>
+            <path d="M210 60 L255 60" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
+            <path d="M335 60 L380 60" stroke="#2F7D4D" stroke-width="4" stroke-linecap="round"/>
+            <polygon points="376,50 394,60 376,70" fill="#2F7D4D"/>
+            <!-- Fast 1-Line Side -->
+            <rect x="405" y="22" width="170" height="76" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
+            <text class="anim-twinkle" x="490" y="56" text-anchor="middle" font-size="26">⚡</text>
+            <text x="490" y="82" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
+          </svg>
+        </div>
         <div class="anim-card">
           <h4>🐢 What You Already Know (4-Line For Loop)</h4>
           <div class="code-snippet">slices = []
@@ -480,11 +587,8 @@ for f in friends:
               <span class="piece-pill p-green">if f["coming"]</span>
               <span class="piece-pill p-dark">]</span>
             </div>
-            <div class="token-row" style="margin-top: 8px;">
-              <span class="token">🧀 Cheese</span><span class="token">🌽 Corn</span><span class="token">🧀 Cheese</span><span class="token">🌶️ Paneer</span>
-            </div>
           `
-              : `<p class="tile-sub" style="margin-top:6px;">Click the orange button above to watch the 4 lines shrink!</p>`
+              : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines shrink!</p>`
           }
         </div>
       </div>
@@ -495,7 +599,7 @@ for f in friends:
         <div class="eyebrow">PART 1 · 1-LINE LIST</div>
         <h2 class="stage-title">Shrink the Loop!</h2>
         <p class="story-copy">
-          You already know how to write that 4-line loop, ${n}. Now click the button on the left to see how Python lets us pack it into <strong>1 neat line</strong>!
+          You already know that 4-line loop, ${n}. Click the button on the left to watch Python pack it into <strong>1 neat line</strong>!
         </p>
       </div>
       ${
@@ -513,16 +617,40 @@ for f in friends:
     `;
   }
 
-  // STAGE 4: Interactive Flavor Bowl (Set)
+  // STAGE 4: Jumping Excited Friend Character + Flavor Bowl (Set)
   else if (state.stage === 4) {
     const uniqueFlavors = [
       ...new Set(state.droppedSliceIndices.map((i) => COMING_FRIENDS[i].pizza)),
     ];
     vEl.innerHTML = `
       <div class="scene-box">
-        <div class="scene-banner">
-          <span><strong><span class="bounce-icon">😋</span> Excited Friend:</strong> "Whoa, yummy! How many DIFFERENT flavors are we tasting?!"</span>
-          <span class="pill-badge">${uniqueFlavors.length} unique</span>
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="124" fill="#FFFFFF"/>
+            <!-- Jumping Excited Friend Character -->
+            <g class="anim-jump-cheer">
+              <circle cx="95" cy="46" r="22" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2.2"/>
+              <circle cx="88" cy="42" r="3" fill="#1E1E1E"/>
+              <circle cx="102" cy="42" r="3" fill="#1E1E1E"/>
+              <path d="M86 52 Q95 62 104 52" fill="#1E1E1E"/>
+              <path d="M68 112 Q68 70 95 70 Q122 70 122 112 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2.2"/>
+              <g class="anim-wave-l">
+                <path d="M70 84 Q45 55 48 34" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
+                <circle cx="48" cy="32" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+              </g>
+              <g class="anim-wave-r">
+                <path d="M120 84 Q145 55 142 34" fill="none" stroke="#F5C6A5" stroke-width="10" stroke-linecap="round"/>
+                <circle cx="142" cy="32" r="6" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+              </g>
+            </g>
+            <!-- Sparkles -->
+            <text class="anim-twinkle" x="28" y="42" font-size="18">✨</text>
+            <text class="anim-twinkle-delay" x="155" y="42" font-size="18">✨</text>
+            <!-- Speech Bubble -->
+            <rect x="182" y="20" width="392" height="84" rx="16" fill="#FFF6EE" stroke="#FF8C42" stroke-width="2"/>
+            <text x="378" y="54" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#4A2511">"Whoa, yummy! Look at all those pizzas!</text>
+            <text x="378" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#E06D2B">How many DIFFERENT flavors are we tasting?!"</text>
+          </svg>
         </div>
         <div class="slices-4grid">
           ${COMING_FRIENDS.map((f, idx) => {
@@ -536,7 +664,7 @@ for f in friends:
           }).join("")}
         </div>
         <div class="tray-box">
-          <div class="tray-label">🥗 Unique Flavor Bowl (Repeats Merge!)</div>
+          <div class="tray-label">🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</div>
           <div class="token-row">
             ${uniqueFlavors.length ? uniqueFlavors.map((fl) => `<span class="token unique">'${fl}'</span>`).join("") : `<span class="tile-sub">Tap all 4 slices above...</span>`}
           </div>
@@ -550,10 +678,10 @@ for f in friends:
         <div class="eyebrow">PART 2 · UNIQUE FLAVORS</div>
         <h2 class="stage-title">How Many Flavors?</h2>
         <p class="story-copy">
-          One of your friends spots the tray and gets super excited, ${n}—they want to know how many <strong>different flavors</strong> everyone gets to taste!
+          Your excited friend sees the pizza tray, ${n}, and wants to know how many <strong>different flavors</strong> everyone gets to taste!
         </p>
         <p class="story-copy">
-          Drop the slices into the bowl and watch the extra <code>'Cheese'</code> merge!
+          Drop the slices into the bowl and watch the repeat <code>'Cheese'</code> merge!
         </p>
       </div>
       ${renderQuiz(4, "Which Python tool removes repeats automatically?", [
@@ -564,16 +692,33 @@ for f in friends:
     `;
   }
 
-  // STAGE 5: Interactive "Swap Brackets" Animation (Set)
+  // STAGE 5: Animated Merging Duplicates SVG (Set Comprehension)
   else if (state.stage === 5) {
     vEl.innerHTML = `
       <div class="anim-stage">
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="124" fill="#FFFFFF"/>
+            <text x="155" y="28" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">TWO REPEATS SLIDING IN...</text>
+            <g class="anim-merge-left">
+              <rect x="45" y="44" width="100" height="44" rx="10" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
+              <text x="95" y="71" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="bold" fill="#1E1E1E">🧀 Cheese</text>
+            </g>
+            <g class="anim-merge-right">
+              <rect x="165" y="44" width="100" height="44" rx="10" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2" stroke-dasharray="4,3"/>
+              <text x="215" y="71" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="bold" fill="#E06D2B">🧀 Cheese</text>
+            </g>
+            <path d="M295 66 L345 66" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
+            <polygon points="342,56 360,66 342,76" fill="#FF8C42"/>
+            <!-- Merged Result -->
+            <rect x="378" y="34" width="188" height="62" rx="14" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
+            <text x="472" y="70" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#24633C">{ 🧀 1 Cheese! }</text>
+            <text class="anim-twinkle" x="550" y="34" font-size="18">✨</text>
+          </svg>
+        </div>
         <div class="anim-card">
           <h4>📦 Your 1-Line List (Has 2 Cheese Slices)</h4>
           <div class="code-snippet">[f["pizza"] for f in friends if f["coming"]]</div>
-          <div class="token-row" style="margin-top:8px;">
-            <span class="token">🧀 Cheese</span><span class="token">🌽 Corn</span><span class="token">🧀 Cheese</span><span class="token">🌶️ Paneer</span>
-          </div>
         </div>
         <button class="anim-btn ${state.swappedSetAnim ? "done" : ""}" type="button" onclick="triggerSwap()">
           ${state.swappedSetAnim ? "✓ Swapped to { Set }!" : "✨ Swap [ ] to { }!"}
@@ -588,11 +733,8 @@ for f in friends:
               <span class="piece-pill p-dark">f["pizza"] for f in friends if f["coming"]</span>
               <span class="piece-pill p-orange">}</span>
             </div>
-            <div class="token-row" style="margin-top: 8px;">
-              <span class="token unique">🧀 Cheese</span><span class="token unique">🌽 Corn</span><span class="token unique">🌶️ Paneer</span>
-            </div>
           `
-              : `<p class="tile-sub" style="margin-top:6px;">Click the button above to see what changing [ ] to { } does!</p>`
+              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to see what changing [ ] to { } does!</p>`
           }
         </div>
       </div>
@@ -603,7 +745,7 @@ for f in friends:
         <div class="eyebrow">PART 2 · 1-LINE SET</div>
         <h2 class="stage-title">Just Swap the Brackets!</h2>
         <p class="story-copy">
-          Since you already saw how 1-line Lists work, ${n}, you're just one tiny step away from a Set! Click the button on the left to swap <code>[ ]</code> for <code>{ }</code>.
+          Since you already saw 1-line Lists, ${n}, you're one tiny click away from a Set! Swap <code>[ ]</code> for <code>{ }</code> on the left.
         </p>
       </div>
       ${
@@ -617,15 +759,34 @@ for f in friends:
     `;
   }
 
-  // STAGE 6: Interactive Name Flags (Dictionary)
+  // STAGE 6: Confused Friends + Fluttering Flag SVG + Interactive Flagging (Dictionary)
   else if (state.stage === 6) {
     const usedFlags = Object.values(state.sliceAssignments);
     const assignedCount = Object.keys(state.sliceAssignments).length;
     vEl.innerHTML = `
       <div class="scene-box">
-        <div class="scene-banner">
-          <span><strong>🚩 Step 1:</strong> Pick a Name Flag &nbsp;·&nbsp; <strong>🍕 Step 2:</strong> Tap their slice!</span>
-          <span class="pill-badge">${assignedCount} of 4 flagged</span>
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="120" fill="#FFFFFF"/>
+            <!-- Confused Friend Left -->
+            <circle cx="80" cy="48" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+            <text x="80" y="54" text-anchor="middle" font-size="18">😕</text>
+            <path d="M55 110 Q55 72 80 72 Q105 72 105 110 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <rect x="112" y="20" width="128" height="34" rx="17" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
+            <text x="176" y="42" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#1E1E1E">Which is mine?! 🍕</text>
+            <!-- Center Waving Flag Solution -->
+            <g class="anim-sway">
+              <line x1="300" y1="22" x2="300" y2="100" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/>
+              <rect x="300" y="22" width="68" height="30" rx="6" fill="#FF8C42"/>
+              <text x="334" y="42" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">Name 🚩</text>
+            </g>
+            <!-- Confused Friend Right -->
+            <circle cx="520" cy="48" r="20" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
+            <text x="520" y="54" text-anchor="middle" font-size="18">🤔</text>
+            <path d="M495 110 Q495 72 520 72 Q545 72 545 110 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
+            <rect x="380" y="64" width="112" height="34" rx="17" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="2"/>
+            <text x="436" y="86" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#24633C">Put flags on! ✓</text>
+          </svg>
         </div>
         <div class="flag-rack">
           ${COMING_FRIENDS.map((f) => {
@@ -654,10 +815,10 @@ for f in friends:
         <div class="eyebrow">PART 3 · PIZZA NAME FLAGS</div>
         <h2 class="stage-title">Who Gets Which Slice?</h2>
         <p class="story-copy">
-          Uh oh, ${n}—the hot pizzas arrived and everyone is staring at the boxes wondering which slice is theirs!
+          Uh oh, ${n}—the hot pizzas arrived and everyone is confused about which slice is theirs!
         </p>
         <p class="story-copy">
-          Grab the <strong>Name Flags</strong> on the left and stick each friend's name right onto their slice!
+          Tap a <strong>Name Flag</strong>, then tap its matching pizza slice to label it!
         </p>
       </div>
       ${renderQuiz(6, "Which Python tool connects pairs like Name → Pizza?", [
@@ -668,10 +829,30 @@ for f in friends:
     `;
   }
 
-  // STAGE 7: Interactive "Snap Pairs Together" Animation (Dictionary)
+  // STAGE 7: Animated Pair-Snapper SVG (Dictionary Comprehension)
   else if (state.stage === 7) {
     vEl.innerHTML = `
       <div class="anim-stage">
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="120" fill="#FFFFFF"/>
+            <!-- Left Name Flag sliding in -->
+            <g class="anim-merge-left">
+              <rect x="60" y="34" width="140" height="50" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2.5"/>
+              <text x="130" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#E06D2B">🚩 "Riya"</text>
+            </g>
+            <!-- Pulsing Colon Magnet -->
+            <g class="anim-magnet-pulse">
+              <circle cx="300" cy="59" r="24" fill="#1E1E1E"/>
+              <text x="300" y="67" text-anchor="middle" font-family="Consolas, monospace" font-size="28" font-weight="bold" fill="#FF8C42">:</text>
+            </g>
+            <!-- Right Pizza Slice sliding in -->
+            <g class="anim-merge-right">
+              <rect x="400" y="34" width="140" height="50" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
+              <text x="470" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#24633C">🧀 "Cheese"</text>
+            </g>
+          </svg>
+        </div>
         <div class="anim-card">
           <h4>🐢 4-Line Loop Building Name Tags</h4>
           <div class="code-snippet">tags = {}
@@ -694,14 +875,8 @@ for f in friends:
               <span class="piece-pill p-green">if f["coming"]</span>
               <span class="piece-pill p-dark">}</span>
             </div>
-            <div class="token-row" style="margin-top: 8px;">
-              <span class="token unique">🚩 Riya: Cheese</span>
-              <span class="token unique">🚩 Kabir: Corn</span>
-              <span class="token unique">🚩 Sneha: Cheese</span>
-              <span class="token unique">🚩 Dev: Paneer</span>
-            </div>
           `
-              : `<p class="tile-sub" style="margin-top:6px;">Click the button above to snap Name Flags & Pizzas into 1 line!</p>`
+              : `<p class="tile-sub" style="margin-top:4px;">Click the button above to snap Name Flags & Pizzas into 1 line!</p>`
           }
         </div>
       </div>
@@ -712,7 +887,7 @@ for f in friends:
         <div class="eyebrow">PART 3 · 1-LINE DICTIONARY</div>
         <h2 class="stage-title">Pairing in 1 Line</h2>
         <p class="story-copy">
-          Just like you snapped flags onto slices, ${n}, Python uses a colon <code>:</code> to snap each <strong>Name</strong> to their <strong>Pizza</strong>!
+          Just like snapping flags onto slices, ${n}, Python uses a colon <code>:</code> like a magnet to connect each <strong>Name</strong> to their <strong>Pizza</strong>!
         </p>
       </div>
       ${
@@ -729,14 +904,43 @@ for f in friends:
     `;
   }
 
-  // STAGE 8: Recap Mini-Game + Locked Replay & Exit
+  // STAGE 8: Animated Celebration + Recap Mini-Game + Locked Replay & Exit
   else if (state.stage === 8) {
     const doneCount = state.matchedPairs.length;
+    const allDone = doneCount === 3;
     vEl.innerHTML = `
       <div class="scene-box">
-        <div class="scene-banner">
-          <span><strong><span class="${doneCount === 3 ? "bounce-icon" : ""}">${doneCount === 3 ? "🎉" : "🎮"}</span> Party Recap Game:</strong> Match each moment to its Python tool!</span>
-          <span class="pill-badge">${doneCount} of 3 matched</span>
+        <div class="svg-banner-card">
+          <svg viewBox="0 0 600 115" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="115" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
+            <!-- Cheering Character -->
+            <g class="${allDone ? "anim-jump-cheer" : ""}">
+              <circle cx="85" cy="46" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+              <circle cx="79" cy="42" r="2.8" fill="#1E1E1E"/>
+              <circle cx="91" cy="42" r="2.8" fill="#1E1E1E"/>
+              <path d="M78 51 Q85 58 92 51" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M60 105 Q60 68 85 68 Q110 68 110 105 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+              <g class="anim-wave-r">
+                <path d="M108 82 Q130 56 128 36" fill="none" stroke="#FFD8B8" stroke-width="9" stroke-linecap="round"/>
+                <circle cx="128" cy="34" r="5.5" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+              </g>
+            </g>
+            <text x="330" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
+              ${allDone ? "🎉 All 3 Matched! You're a Comprehension Pro!" : "🎮 Party Recap Challenge (" + doneCount + " of 3 Matched)"}
+            </text>
+            <text x="330" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13.5" fill="#6B6B6B">
+              ${allDone ? "Exit and Replay Party are now unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
+            </text>
+            ${
+              allDone
+                ? `
+              <circle class="confetti-dot" cx="530" cy="30" r="6" fill="#FF8C42"/>
+              <circle class="confetti-dot delay" cx="565" cy="70" r="6" fill="#2F7D4D"/>
+              <text class="anim-twinkle" x="150" y="34" font-size="18">✨</text>
+            `
+                : ""
+            }
+          </svg>
         </div>
         <div class="match-grid">
           <div class="match-col">
@@ -762,7 +966,7 @@ for f in friends:
             </div>
           </div>
         </div>
-        <div class="status-note ${doneCount === 3 ? "good" : ""}">${state.matchFeedback}</div>
+        <div class="status-note ${allDone ? "good" : ""}">${state.matchFeedback}</div>
       </div>
     `;
 
@@ -777,8 +981,8 @@ for f in friends:
           Finish the quick recap game on the left to unlock <strong>Exit</strong> and <strong>Replay Party</strong>!
         </p>
       </div>
-      <div class="status-note ${doneCount === 3 ? "good" : ""}">
-        ${doneCount === 3 ? "✓ All 3 matched! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to unlock Exit & Replay.`}
+      <div class="status-note ${allDone ? "good" : ""}">
+        ${allDone ? "✓ All 3 matched! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to unlock Exit & Replay.`}
       </div>
     `;
   }
