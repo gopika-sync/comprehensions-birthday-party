@@ -19,9 +19,50 @@ const FRIENDS = [
 
 const COMING_FRIENDS = FRIENDS.filter((f) => f.coming);
 
+const LESSONS = {
+  list: {
+    id: "list",
+    title: "List Comprehension",
+    shortTitle: "List",
+    description: "Explore how to create lists in one line.",
+    syntax: "[ ... for ... ]",
+    steps: [
+      { label: "The Party Replies", stageKey: 2 },
+      { label: "Shrink the Loop", stageKey: 3 },
+    ],
+  },
+  set: {
+    id: "set",
+    title: "Set Comprehension",
+    shortTitle: "Set",
+    description: "Discover how to collect only unique elements.",
+    syntax: "{ ... for ... }",
+    steps: [
+      { label: "How Many Flavors?", stageKey: 4 },
+      { label: "Swap the Brackets", stageKey: 5 },
+    ],
+  },
+  dict: {
+    id: "dict",
+    title: "Dictionary Comprehension",
+    shortTitle: "Dictionary",
+    description: "Learn how to create key-value pairs in one line.",
+    syntax: "{ k: v for ... }",
+    steps: [
+      { label: "Pizza Name Flags", stageKey: 6 },
+      { label: "Snap Pairs Together", stageKey: 7 },
+    ],
+  },
+};
+
+const LESSON_ORDER = ["list", "set", "dict"];
+
 const state = {
-  stage: 0, // 0 = Main Landing Box, 1..8 = Lesson Stages
-  renderedStage: -1,
+  view: "landing", // "landing" | "host" | "select" | "lesson" | "recap"
+  activeLesson: null, // "list" | "set" | "dict" | null
+  lessonSteps: { list: 0, set: 0, dict: 0 },
+  completedLessons: { list: false, set: false, dict: false },
+  renderedViewKey: "",
   navDirection: 0, // 1 = forward, -1 = backward, 0 = pop
   userName: "Sienna",
   pickedFriendIds: [],
@@ -52,22 +93,67 @@ const state = {
   solvedQuiz: {},
 };
 
-const STAGES = [
-  { label: "Welcome" },
-  { label: "The Party Replies" },
-  { label: "Shrink the Loop" },
-  { label: "How Many Flavors?" },
-  { label: "Swap the Brackets" },
-  { label: "Pizza Name Flags" },
-  { label: "Snap Pairs Together" },
-  { label: "Party Recap" },
-];
-
 const storyCardEl = document.querySelector(".story-card");
 const progressFillEl = document.getElementById("progress-fill");
 const topStageLabelEl = document.getElementById("top-stage-label");
+const topLessonsBtn = document.getElementById("top-lessons-btn");
 const backBtn = document.getElementById("back-btn");
 const indicatorEl = document.getElementById("stage-indicator");
+
+function getCurrentStageKey() {
+  if (state.view === "landing") return 0;
+  if (state.view === "host") return 1;
+  if (state.view === "select") return "select";
+  if (state.view === "recap") return 8;
+  if (state.view === "lesson" && state.activeLesson) {
+    const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    return LESSONS[state.activeLesson].steps[stepIdx].stageKey;
+  }
+  return 0;
+}
+
+function getCurrentViewKey() {
+  if (state.view === "lesson") {
+    const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    return `lesson:${state.activeLesson}:${stepIdx}`;
+  }
+  return state.view;
+}
+
+function isStepKeyDone(stageKey) {
+  if (stageKey <= 1) return true;
+  if (stageKey === 2)
+    return state.pickedFriendIds.length === 4 && !!state.solvedQuiz[2];
+  if (stageKey === 3) return state.shrunkListAnim && !!state.solvedQuiz[3];
+  if (stageKey === 4)
+    return state.droppedSliceIndices.length === 4 && !!state.solvedQuiz[4];
+  if (stageKey === 5) return state.swappedSetAnim && !!state.solvedQuiz[5];
+  if (stageKey === 6)
+    return (
+      Object.keys(state.sliceAssignments).length === 4 && !!state.solvedQuiz[6]
+    );
+  if (stageKey === 7) return state.snappedDictAnim && !!state.solvedQuiz[7];
+  if (stageKey === 8) return state.matchedPairs.length === 3;
+  return false;
+}
+
+function getLessonStatus(lessonId) {
+  const steps = LESSONS[lessonId].steps;
+  const doneSteps = steps.filter((st) => isStepKeyDone(st.stageKey)).length;
+  const isComplete =
+    state.completedLessons[lessonId] || doneSteps === steps.length;
+  let started = doneSteps > 0;
+  if (lessonId === "list" && state.pickedFriendIds.length > 0) started = true;
+  if (lessonId === "set" && state.droppedSliceIndices.length > 0)
+    started = true;
+  if (lessonId === "dict" && Object.keys(state.sliceAssignments).length > 0)
+    started = true;
+  return { doneSteps, totalSteps: steps.length, isComplete, started };
+}
+
+function getCompletedLessonCount() {
+  return LESSON_ORDER.filter((id) => getLessonStatus(id).isComplete).length;
+}
 
 function clearTransientAnims() {
   state.justPickedFriendId = null;
@@ -82,6 +168,9 @@ function clearTransientAnims() {
 }
 
 function resetProgressState() {
+  state.activeLesson = null;
+  state.lessonSteps = { list: 0, set: 0, dict: 0 };
+  state.completedLessons = { list: false, set: false, dict: false };
   state.pickedFriendIds = [];
   state.friendFeedback =
     "Tap the 4 friends who ARE coming to add their slices.";
@@ -105,21 +194,9 @@ function resetProgressState() {
 }
 
 function isStageUnlocked() {
-  const s = state.stage;
-  if (s <= 1) return true;
-  if (s === 2)
-    return state.pickedFriendIds.length === 4 && !!state.solvedQuiz[2];
-  if (s === 3) return state.shrunkListAnim && !!state.solvedQuiz[3];
-  if (s === 4)
-    return state.droppedSliceIndices.length === 4 && !!state.solvedQuiz[4];
-  if (s === 5) return state.swappedSetAnim && !!state.solvedQuiz[5];
-  if (s === 6)
-    return (
-      Object.keys(state.sliceAssignments).length === 4 && !!state.solvedQuiz[6]
-    );
-  if (s === 7) return state.snappedDictAnim && !!state.solvedQuiz[7];
-  if (s === 8) return state.matchedPairs.length === 3;
-  return false;
+  if (state.view === "landing" || state.view === "host" || state.view === "select")
+    return true;
+  return isStepKeyDone(getCurrentStageKey());
 }
 
 function getFooterActionsWrap() {
@@ -139,29 +216,73 @@ function getFooterActionsWrap() {
 }
 
 function renderProgress() {
-  const isLanding = state.stage === 0;
+  const isLanding = state.view === "landing";
   document.body.classList.toggle("is-landing", isLanding);
+  if (topLessonsBtn) {
+    topLessonsBtn.hidden = !(
+      state.view === "lesson" || state.view === "recap"
+    );
+  }
   if (isLanding) return;
-
-  const percent = (state.stage / STAGES.length) * 100;
-  progressFillEl.style.width = `${percent}%`;
-  topStageLabelEl.textContent = `Stage ${state.stage} of ${STAGES.length}`;
-
-  backBtn.disabled = state.stage === 1;
-  indicatorEl.textContent = `Stage ${state.stage} of ${STAGES.length} · ${STAGES[state.stage - 1].label}`;
 
   const actionsWrap = getFooterActionsWrap();
   const disabled = !isStageUnlocked() ? "disabled" : "";
 
-  if (state.stage === STAGES.length) {
+  if (state.view === "host") {
+    progressFillEl.style.width = "100%";
+    topStageLabelEl.textContent = "Host Check-In";
+    backBtn.disabled = true;
+    backBtn.textContent = "← Back";
+    indicatorEl.textContent = "Welcome · Enter your name";
+    actionsWrap.innerHTML = `
+      <button class="next-btn" type="button" onclick="goNext()">Let's Go →</button>
+    `;
+    return;
+  }
+
+  if (state.view === "select") {
+    const completed = getCompletedLessonCount();
+    const percent = Math.max(8, Math.round((completed / LESSON_ORDER.length) * 100));
+    progressFillEl.style.width = `${percent}%`;
+    topStageLabelEl.textContent = `${completed} of ${LESSON_ORDER.length} Lessons Done`;
+    backBtn.disabled = false;
+    backBtn.textContent = "← Host Check-In";
+    indicatorEl.textContent = `Lesson Selection · ${completed} of ${LESSON_ORDER.length} Completed`;
+    actionsWrap.innerHTML = "";
+    return;
+  }
+
+  if (state.view === "lesson" && state.activeLesson) {
+    const lesson = LESSONS[state.activeLesson];
+    const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    const totalSteps = lesson.steps.length;
+    const percent = ((stepIdx + 1) / totalSteps) * 100;
+    const isFinalStep = stepIdx === totalSteps - 1;
+
+    progressFillEl.style.width = `${percent}%`;
+    topStageLabelEl.textContent = `${lesson.shortTitle} · Step ${stepIdx + 1} of ${totalSteps}`;
+    backBtn.disabled = false;
+    backBtn.textContent = stepIdx === 0 ? "← All Lessons" : "← Back";
+    indicatorEl.textContent = `${lesson.title} · Step ${stepIdx + 1} of ${totalSteps} · ${lesson.steps[stepIdx].label}`;
+
+    const nextLabel = isFinalStep ? "Finish Lesson ✓" : "Next →";
+    actionsWrap.innerHTML = `
+      <button class="next-btn" type="button" ${disabled} onclick="goNext()">${nextLabel}</button>
+    `;
+    return;
+  }
+
+  if (state.view === "recap") {
+    const done = state.matchedPairs.length;
+    const percent = Math.max(15, Math.round((done / 3) * 100));
+    progressFillEl.style.width = `${percent}%`;
+    topStageLabelEl.textContent = `Party Quiz · ${done}/3 Candles`;
+    backBtn.disabled = false;
+    backBtn.textContent = "← All Lessons";
+    indicatorEl.textContent = "Party Quiz · Match All 3 Pairs";
     actionsWrap.innerHTML = `
       <button class="exit-btn" type="button" ${disabled} onclick="exitToHome()">Exit</button>
-      <button class="next-btn" type="button" ${disabled} onclick="replayParty()">Replay Party ↻</button>
-    `;
-  } else {
-    const label = state.stage === 1 ? "Let's Go →" : "Next →";
-    actionsWrap.innerHTML = `
-      <button class="next-btn" type="button" ${disabled} onclick="goNext()">${label}</button>
+      <button class="next-btn" type="button" ${disabled} onclick="goToSelect(-1)">Back to Lessons →</button>
     `;
   }
 }
@@ -217,6 +338,10 @@ const QUIZ_CONFIG = {
 function renderQuiz(stageIdx) {
   const cfg = QUIZ_CONFIG[stageIdx];
   const solved = !!state.solvedQuiz[stageIdx];
+  const isFinalStep = stageIdx === 3 || stageIdx === 5 || stageIdx === 7;
+  const solvedMsg = isFinalStep
+    ? "✓ Spot on! Click Finish Lesson ✓ to return."
+    : "✓ Spot on! Click Next to continue.";
   return `
     <div class="quiz-box">
       <div class="quiz-prompt">${cfg.prompt}</div>
@@ -228,7 +353,7 @@ function renderQuiz(stageIdx) {
         })
         .join("")}
       <div id="quiz-status-${stageIdx}" class="status-note ${solved ? "good" : ""}">
-        ${solved ? "✓ Spot on! Click Next to continue." : ""}
+        ${solved ? solvedMsg : ""}
       </div>
     </div>
   `;
@@ -307,28 +432,66 @@ window.spinDoodlePizza = function (el, cx, cy) {
 
 // ---------- Global Handlers ----------
 window.enterParty = function () {
+  clearTransientAnims();
   state.navDirection = 1;
-  state.stage = 1;
+  state.view = "host";
   render();
 };
 window.exitToHome = function () {
   resetProgressState();
   state.navDirection = 0;
-  state.stage = 0;
+  state.view = "landing";
   render();
 };
 window.replayParty = function () {
   resetProgressState();
   state.navDirection = -1;
-  state.stage = 1;
+  state.view = "select";
+  render();
+};
+window.goToSelect = function (dir = -1) {
+  clearTransientAnims();
+  state.navDirection = dir;
+  state.view = "select";
+  render();
+};
+window.openLesson = function (lessonId) {
+  if (!LESSONS[lessonId]) return;
+  clearTransientAnims();
+  const status = getLessonStatus(lessonId);
+  if (status.isComplete) {
+    state.lessonSteps[lessonId] = 0;
+  }
+  state.navDirection = 1;
+  state.activeLesson = lessonId;
+  state.view = "lesson";
+  render();
+};
+window.openRecap = function () {
+  clearTransientAnims();
+  state.navDirection = 1;
+  state.view = "recap";
   render();
 };
 window.goNext = function () {
-  if (state.stage < STAGES.length) {
-    clearTransientAnims();
-    state.navDirection = 1;
-    state.stage++;
+  clearTransientAnims();
+  state.navDirection = 1;
+  if (state.view === "host") {
+    state.view = "select";
     render();
+    return;
+  }
+  if (state.view === "lesson" && state.activeLesson) {
+    const lesson = LESSONS[state.activeLesson];
+    const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    if (stepIdx < lesson.steps.length - 1) {
+      state.lessonSteps[state.activeLesson] = stepIdx + 1;
+      render();
+    } else {
+      state.completedLessons[state.activeLesson] = true;
+      state.view = "select";
+      render();
+    }
   }
 };
 
@@ -782,7 +945,7 @@ function buildStage8BannerSvg() {
         ${allDone ? "🎂 All 3 Candles Lit! Party Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
       </text>
       <text x="365" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#6B6B6B">
-        ${allDone ? "Exit and Replay Party are now unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
+        ${allDone ? "Exit and Back to Lessons are unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
       </text>
       ${
         allDone
@@ -830,6 +993,98 @@ function buildStage8Body() {
   `;
 }
 
+function getLessonCardIllustration(lessonId) {
+  if (lessonId === "list") {
+    return `
+      <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="6" y="8" width="108" height="52" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="1.5"/>
+        <text x="20" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">[</text>
+        <text class="lc-icon-bob" x="42" y="38" text-anchor="middle" font-size="18">🧀</text>
+        <text class="lc-icon-bob delay-1" x="64" y="38" text-anchor="middle" font-size="18">🌽</text>
+        <text class="lc-icon-bob delay-2" x="86" y="38" text-anchor="middle" font-size="18">🧀</text>
+        <text x="102" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">]</text>
+      </svg>
+    `;
+  }
+  if (lessonId === "set") {
+    return `
+      <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="6" y="8" width="108" height="52" rx="12" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="1.5"/>
+        <text x="20" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#24633C">{</text>
+        <text class="lc-icon-bob" x="42" y="38" text-anchor="middle" font-size="17">🧀</text>
+        <text class="lc-icon-bob delay-1" x="63" y="38" text-anchor="middle" font-size="17">🌽</text>
+        <text class="lc-icon-bob delay-2" x="84" y="38" text-anchor="middle" font-size="17">🌶️</text>
+        <text x="101" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#24633C">}</text>
+        <text class="anim-twinkle" x="104" y="21" text-anchor="middle" font-size="12">✨</text>
+      </svg>
+    `;
+  }
+  return `
+    <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="6" y="8" width="108" height="52" rx="12" fill="#FFF8E8" stroke="#F0D49B" stroke-width="1.5"/>
+      <text x="18" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#9A5B13">{</text>
+      <text class="lc-icon-bob" x="39" y="38" text-anchor="middle" font-size="17">🚩</text>
+      <circle cx="60" cy="34" r="9" fill="#1E1E1E"/>
+      <text x="60" y="38" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="bold" fill="#FF8C42">:</text>
+      <text class="lc-icon-bob delay-1" x="83" y="38" text-anchor="middle" font-size="17">🍕</text>
+      <text x="102" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#9A5B13">}</text>
+    </svg>
+  `;
+}
+
+function renderLessonSelect(vEl, tEl) {
+  const n = state.userName;
+  const allComplete = getCompletedLessonCount() === LESSON_ORDER.length;
+
+  vEl.innerHTML = `
+    <div class="lesson-select-panel">
+      <div class="select-header">
+        <h1 class="select-heading">What would you like to learn today?</h1>
+      </div>
+      <div class="lesson-cards-grid">
+        ${LESSON_ORDER.map((id, idx) => {
+          const lesson = LESSONS[id];
+          const status = getLessonStatus(id);
+          const cardCls = [
+            "lesson-card",
+            `lesson-card-${id}`,
+            status.isComplete ? "is-complete" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return `
+            <button class="${cardCls}" type="button" style="animation-delay:${idx * 0.07}s" onclick="openLesson('${id}')">
+              ${getLessonCardIllustration(id)}
+              <div class="lesson-card-title">${lesson.title}</div>
+              <span class="lesson-start-link">Start →</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  tEl.innerHTML = `
+    <div>
+      <div class="eyebrow">HOST: ${n.toUpperCase()}</div>
+      <div class="select-summary-list">
+        ${LESSON_ORDER.map((id) => {
+          const st = getLessonStatus(id);
+          return `
+            <div class="summary-row ${st.isComplete ? "done" : ""}">
+              <span>${st.isComplete ? "✓" : st.started ? "◐" : "○"} ${LESSONS[id].title}</span>
+              <span class="summary-count">${st.doneSteps}/${st.totalSteps}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+    <button class="recap-secondary-btn ${allComplete ? "ready" : ""}" type="button" onclick="openRecap()">
+      Party Quiz 🎂
+    </button>
+  `;
+}
+
 function playStageEntrance() {
   storyCardEl.classList.remove(
     "stage-enter-forward",
@@ -837,7 +1092,7 @@ function playStageEntrance() {
     "stage-enter-pop",
   );
   void storyCardEl.offsetWidth;
-  if (state.stage === 0) {
+  if (state.view === "landing") {
     storyCardEl.classList.add("stage-enter-pop");
   } else if (state.navDirection > 0) {
     storyCardEl.classList.add("stage-enter-forward");
@@ -849,16 +1104,18 @@ function playStageEntrance() {
 // ---------- Main Render ----------
 function render() {
   const n = state.userName;
+  const stageKey = getCurrentStageKey();
+  const viewKey = getCurrentViewKey();
   renderProgress();
 
-  // Fast incremental update if already on the same stage (prevents SVG flicker!)
-  if (state.renderedStage === state.stage && state.stage >= 2) {
-    if (state.stage === 2) {
+  // Fast incremental update if already on the same view & step (prevents SVG flicker!)
+  if (state.renderedViewKey === viewKey && typeof stageKey === "number" && stageKey >= 2) {
+    if (stageKey === 2) {
       const body = document.getElementById("stage2-body");
       if (body) body.innerHTML = buildStage2Body();
       return;
     }
-    if (state.stage === 3) {
+    if (stageKey === 3) {
       const body = document.getElementById("stage3-body");
       if (body) body.innerHTML = buildStage3Body();
       const quizSlot = document.getElementById("quiz-slot-3");
@@ -867,12 +1124,12 @@ function render() {
       }
       return;
     }
-    if (state.stage === 4) {
+    if (stageKey === 4) {
       const body = document.getElementById("stage4-body");
       if (body) body.innerHTML = buildStage4Body();
       return;
     }
-    if (state.stage === 5) {
+    if (stageKey === 5) {
       const body = document.getElementById("stage5-body");
       if (body) body.innerHTML = buildStage5Body();
       const quizSlot = document.getElementById("quiz-slot-5");
@@ -881,12 +1138,12 @@ function render() {
       }
       return;
     }
-    if (state.stage === 6) {
+    if (stageKey === 6) {
       const body = document.getElementById("stage6-body");
       if (body) body.innerHTML = buildStage6Body();
       return;
     }
-    if (state.stage === 7) {
+    if (stageKey === 7) {
       const body = document.getElementById("stage7-body");
       if (body) body.innerHTML = buildStage7Body();
       const quizSlot = document.getElementById("quiz-slot-7");
@@ -895,7 +1152,7 @@ function render() {
       }
       return;
     }
-    if (state.stage === 8) {
+    if (stageKey === 8) {
       const banner = document.getElementById("stage8-banner");
       if (banner) banner.innerHTML = buildStage8BannerSvg();
       const body = document.getElementById("stage8-body");
@@ -906,15 +1163,15 @@ function render() {
         const allDone = doneCount === 3;
         statusRight.className = `status-note ${allDone ? "good" : ""}`;
         statusRight.textContent = allDone
-          ? "✓ All 3 candles lit! Exit & Replay are unlocked!"
+          ? "✓ All 3 candles lit! Exit & Back to Lessons are unlocked!"
           : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`;
       }
       return;
     }
   }
 
-  // STAGE 0: Google-Doodle Interactive Landing Card (Hover + Click Surprises!)
-  if (state.stage === 0) {
+  // LANDING: Google-Doodle Interactive Landing Card (Hover + Click Surprises!)
+  if (stageKey === 0) {
     storyCardEl.innerHTML = `
       <div class="landing-box">
         <svg class="landing-svg" viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg">
@@ -997,7 +1254,7 @@ function render() {
         <button class="enter-btn" type="button" onclick="enterParty()">Enter →</button>
       </div>
     `;
-    state.renderedStage = 0;
+    state.renderedViewKey = viewKey;
     playStageEntrance();
     return;
   }
@@ -1012,8 +1269,12 @@ function render() {
   const vEl = document.getElementById("visual-panel");
   const tEl = document.getElementById("text-panel");
 
+  if (stageKey === "select") {
+    renderLessonSelect(vEl, tEl);
+  }
+
   // STAGE 1: Beloved Waving Host Character (With Blink, Hat Bounce & Live Badge Flash!)
-  if (state.stage === 1) {
+  else if (stageKey === 1) {
     vEl.innerHTML = `
       <div class="host-scene">
         <svg class="host-svg" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
@@ -1078,7 +1339,7 @@ function render() {
   }
 
   // STAGE 2: Buzzing Phone + Flying Slices into Tray (List)
-  else if (state.stage === 2) {
+  else if (stageKey === 2) {
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
@@ -1130,7 +1391,7 @@ function render() {
   }
 
   // STAGE 3: Moving Conveyor Belt + Traveling Code Packet + Accordion Compression
-  else if (state.stage === 3) {
+  else if (stageKey === 3) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
@@ -1185,7 +1446,7 @@ function render() {
   }
 
   // STAGE 4: Hungry Friend (Star Eyes + Tummy Rub) + Revolving Flavor Wheel + POOF Merge (Set)
-  else if (state.stage === 4) {
+  else if (stageKey === 4) {
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
@@ -1238,7 +1499,7 @@ function render() {
   }
 
   // STAGE 5: Bracket Swap + Broom Sweeping Duplicate (Set Comprehension)
-  else if (state.stage === 5) {
+  else if (stageKey === 5) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
@@ -1289,7 +1550,7 @@ function render() {
   }
 
   // STAGE 6: Spinning Lazy Susan (with Upright Toppings!) + Head-Tilting Friends + Flagging (Dictionary)
-  else if (state.stage === 6) {
+  else if (stageKey === 6) {
     vEl.innerHTML = `
       <div class="scene-box">
         <div class="svg-banner-card">
@@ -1347,7 +1608,7 @@ function render() {
   }
 
   // STAGE 7: Floating Puzzle Pieces + Magnetic Colon with Spark Rings (Dictionary Comprehension)
-  else if (state.stage === 7) {
+  else if (stageKey === 7) {
     vEl.innerHTML = `
       <div class="anim-stage">
         <div class="svg-banner-card">
@@ -1394,7 +1655,7 @@ function render() {
   }
 
   // STAGE 8: 3-Candle Lighting Birthday Cake + Fireworks + Recap Mini-Game
-  else if (state.stage === 8) {
+  else if (stageKey === 8) {
     const doneCount = state.matchedPairs.length;
     const allDone = doneCount === 3;
     vEl.innerHTML = `
@@ -1416,26 +1677,44 @@ function render() {
           Every friend got their exact slice, and you learned all three 1-line Python comprehensions!
         </p>
         <p class="story-copy">
-          Light all <strong>3 birthday candles</strong> on the left to unlock <strong>Exit</strong> and <strong>Replay Party</strong>!
+          Light all <strong>3 birthday candles</strong> on the left to unlock <strong>Exit</strong> and <strong>Back to Lessons</strong>!
         </p>
       </div>
       <div id="stage8-right-status" class="status-note ${allDone ? "good" : ""}">
-        ${allDone ? "✓ All 3 candles lit! Exit & Replay are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
+        ${allDone ? "✓ All 3 candles lit! Exit & Back to Lessons are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
       </div>
     `;
   }
 
-  state.renderedStage = state.stage;
+  state.renderedViewKey = viewKey;
   playStageEntrance();
 }
 
 backBtn.addEventListener("click", () => {
-  if (state.stage > 1) {
-    clearTransientAnims();
-    state.navDirection = -1;
-    state.stage--;
+  clearTransientAnims();
+  state.navDirection = -1;
+  if (state.view === "select") {
+    state.view = "host";
+    render();
+  } else if (state.view === "lesson" && state.activeLesson) {
+    const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    if (stepIdx > 0) {
+      state.lessonSteps[state.activeLesson] = stepIdx - 1;
+      render();
+    } else {
+      state.view = "select";
+      render();
+    }
+  } else if (state.view === "recap") {
+    state.view = "select";
     render();
   }
 });
+
+if (topLessonsBtn) {
+  topLessonsBtn.addEventListener("click", () => {
+    window.goToSelect(-1);
+  });
+}
 
 render();
