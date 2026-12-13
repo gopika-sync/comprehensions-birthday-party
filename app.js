@@ -19,6 +19,857 @@ const FRIENDS = [
 
 const COMING_FRIENDS = FRIENDS.filter((f) => f.coming);
 
+const PARTY_GUESTS = [
+  { name: "Sienna", confirmed: true },
+  { name: "Ashika", confirmed: false },
+  { name: "Riya", confirmed: true },
+  { name: "Arun", confirmed: true },
+];
+
+function buildList2Body() {
+  const activeIdx = state.listGuestIdx;
+  const activeGuest = activeIdx >= 0 ? PARTY_GUESTS[activeIdx] : null;
+  return `
+    <div class="anim-card list2-code-card">
+      <h4>🐍 Python Data: List of Dictionaries</h4>
+      <div class="code-snippet guest-code list2-code">guests = [
+${PARTY_GUESTS.map((g, i) => {
+  const comma = i < PARTY_GUESTS.length - 1 ? "," : "";
+  const hl = activeIdx === i ? "guest-code-line active" : "guest-code-line";
+  return `  <span class="${hl}">{"name": "${g.name}", "confirmed": ${g.confirmed ? "True" : "False"}}${comma}</span>`;
+}).join("\n")}
+]</div>
+    </div>
+    <div class="list2-guests-wrap">
+      <div class="guest-cards-heading">Coming to the Party</div>
+      <div class="slices-4grid">
+        ${PARTY_GUESTS.map((g, i) => {
+          const selected = activeIdx === i;
+          return `
+            <div class="slice-tile list2-guest-tile ${selected ? "selected" : ""}" onclick="inspectPartyGuest(${i})">
+              <div class="tile-name">${g.name}</div>
+              <div class="tile-sub ${g.confirmed ? "status-true" : "status-false"}">${g.confirmed ? "✓ True" : "✗ False"}</div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>
+    <div class="status-note ${activeGuest ? "good" : ""}">
+      ${
+        activeGuest
+          ? `Dictionary #${activeIdx + 1}: name = "${activeGuest.name}", confirmed = ${activeGuest.confirmed ? "True" : "False"}`
+          : "👆 Tap any guest card to inspect its dictionary."
+      }
+    </div>
+  `;
+}
+
+const LIST4_STEP_SNIPPETS = {
+  1: `confirmed_guests = []`,
+  2: `confirmed_guests = []
+
+for guest in guests:
+    if guest["confirmed"]:`,
+  3: `confirmed_guests = []
+
+for guest in guests:
+    if guest["confirmed"]:
+        confirmed_guests.append(guest)
+
+print(confirmed_guests)`,
+};
+
+const LIST5_DEFAULT_CODE = `confirmed_guests = [
+    guest for guest in guests if guest["confirmed"]
+]`;
+
+const LIST6_DEFAULT_CODE = `confirmed_guests = [guest for guest in guests if guest["confirmed"]]
+print(confirmed_guests)`;
+
+function formatPyVal(v) {
+  if (v === true) return "True";
+  if (v === false) return "False";
+  if (v === null || v === undefined) return "None";
+  if (typeof v === "string") return `'${v}'`;
+  if (Array.isArray(v)) return `[${v.map(formatPyVal).join(", ")}]`;
+  if (typeof v === "object") {
+    const entries = Object.entries(v).map(
+      ([k, val]) => `'${k}': ${formatPyVal(val)}`,
+    );
+    return `{${entries.join(", ")}}`;
+  }
+  return String(v);
+}
+
+function evalGuestExpr(expr, itemName, itemObj) {
+  const e = expr.trim();
+  if (e === itemName) return itemObj;
+  const strMethod = e.match(
+    new RegExp(`^${itemName}\\[["'](\\w+)["']\\]\\.(upper|lower|title)\\(\\)$`),
+  );
+  if (strMethod) {
+    const val = String(itemObj[strMethod[1]] ?? "");
+    if (strMethod[2] === "upper") return val.toUpperCase();
+    if (strMethod[2] === "lower") return val.toLowerCase();
+    return val.replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  const prop = e.match(new RegExp(`^${itemName}\\[["'](\\w+)["']\\]$`));
+  if (prop && prop[1] in itemObj) return itemObj[prop[1]];
+  if (/^["'].*["']$/.test(e)) return e.slice(1, -1);
+  throw new Error(`Unsupported expression: ${e}`);
+}
+
+function evalGuestCond(cond, itemName, itemObj) {
+  const c = cond.trim();
+  if (!c) return true;
+  if (c.startsWith("not ")) {
+    return !evalGuestCond(c.slice(4), itemName, itemObj);
+  }
+  const eqMatch = c.match(/^(.+?)\s*(==|!=)\s*(True|False|["'][^"']*["'])$/);
+  if (eqMatch) {
+    const lhs = evalGuestExpr(eqMatch[1], itemName, itemObj);
+    const rhsRaw = eqMatch[3];
+    const rhs =
+      rhsRaw === "True"
+        ? true
+        : rhsRaw === "False"
+          ? false
+          : rhsRaw.slice(1, -1);
+    return eqMatch[2] === "==" ? lhs === rhs : lhs !== rhs;
+  }
+  return Boolean(evalGuestExpr(c, itemName, itemObj));
+}
+
+function runPartyPython(source) {
+  const lines = source
+    .split(/\r?\n/)
+    .map((l) => l.replace(/#.*$/, "").trimEnd())
+    .filter((l) => l.trim().length > 0);
+  if (!lines.length) return { ok: false, text: "SyntaxError: empty code" };
+
+  const env = { guests: PARTY_GUESTS };
+  const prints = [];
+
+  try {
+    // Join multi-line bracketed comprehension if present
+    const joined = lines.join("\n");
+    const compMatch = joined.match(
+      /^(\w+)\s*=\s*\[\s*([\s\S]+?)\s+for\s+(\w+)\s+in\s+(\w+)(?:\s+if\s+([\s\S]+))?\s*\]$/m,
+    );
+
+    if (compMatch) {
+      const [, targetVar, expr, itemVar, iterVar, cond] = compMatch;
+      const srcList = env[iterVar];
+      if (!Array.isArray(srcList)) {
+        throw new Error(`NameError: name '${iterVar}' is not defined`);
+      }
+      const result = [];
+      for (const item of srcList) {
+        if (!cond || evalGuestCond(cond, itemVar, item)) {
+          result.push(evalGuestExpr(expr, itemVar, item));
+        }
+      }
+      env[targetVar] = result;
+      const printLine = lines.find((l) => /^print\((.+)\)$/.test(l.trim()));
+      if (printLine) {
+        const arg = printLine.trim().match(/^print\((.+)\)$/)[1].trim();
+        if (!(arg in env)) throw new Error(`NameError: name '${arg}' is not defined`);
+        prints.push(formatPyVal(env[arg]));
+      } else {
+        prints.push(formatPyVal(result));
+      }
+      return { ok: true, text: prints.join("\n") };
+    }
+
+    // Traditional loop execution
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i].trim();
+      const emptyInit = line.match(/^(\w+)\s*=\s*\[\s*\]$/);
+      if (emptyInit) {
+        env[emptyInit[1]] = [];
+        i++;
+        continue;
+      }
+      const forMatch = line.match(/^for\s+(\w+)\s+in\s+(\w+)\s*:$/);
+      if (forMatch) {
+        const [, itemVar, iterVar] = forMatch;
+        const srcList = env[iterVar];
+        if (!Array.isArray(srcList)) {
+          throw new Error(`NameError: name '${iterVar}' is not defined`);
+        }
+        const bodyLines = [];
+        i++;
+        while (i < lines.length && /^\s+/.test(lines[i])) {
+          bodyLines.push(lines[i].trim());
+          i++;
+        }
+        if (bodyLines.length === 0) {
+          throw new Error("IndentationError: expected an indented block");
+        }
+        let cond = null;
+        let appendLine = bodyLines[0];
+        if (bodyLines[0].startsWith("if ") && bodyLines[0].endsWith(":")) {
+          cond = bodyLines[0].slice(3, -1).trim();
+          if (bodyLines.length < 2) {
+            throw new Error("IndentationError: expected an indented block");
+          }
+          appendLine = bodyLines[1];
+        }
+        const appMatch = appendLine.match(/^(\w+)\.append\((.+)\)$/);
+        if (!appMatch) {
+          throw new Error(`SyntaxError: invalid loop body '${appendLine}'`);
+        }
+        const [, targetVar, expr] = appMatch;
+        if (!Array.isArray(env[targetVar])) {
+          throw new Error(`NameError: name '${targetVar}' is not defined`);
+        }
+        for (const item of srcList) {
+          if (!cond || evalGuestCond(cond, itemVar, item)) {
+            env[targetVar].push(evalGuestExpr(expr, itemVar, item));
+          }
+        }
+        continue;
+      }
+      const printMatch = line.match(/^print\((.+)\)$/);
+      if (printMatch) {
+        const arg = printMatch[1].trim();
+        if (!(arg in env)) {
+          throw new Error(`NameError: name '${arg}' is not defined`);
+        }
+        prints.push(formatPyVal(env[arg]));
+        i++;
+        continue;
+      }
+      throw new Error(`SyntaxError: cannot parse '${line}'`);
+    }
+
+    return {
+      ok: true,
+      text: prints.length ? prints.join("\n") : "(Finished with no output)",
+    };
+  } catch (err) {
+    return { ok: false, text: err.message || "Error running code" };
+  }
+}
+
+function buildCodeEditor(stageNum, rows = 5) {
+  const code = state.listCodeDrafts[stageNum] ?? "";
+  const out = state.listRunOutputs[stageNum];
+  return `
+    <div class="code-editor-box">
+      <div class="code-editor-bar">
+        <span class="editor-filename">main.py</span>
+        <button class="run-btn" type="button" onclick="runListCode(${stageNum})">▶ Run</button>
+      </div>
+      <textarea class="py-editor" rows="${rows}" spellcheck="false" oninput="updateListCode(${stageNum}, this.value)">${code}</textarea>
+      <div class="terminal-out ${out ? (out.ok ? "ok" : "err") : ""}">
+        ${out ? `&gt; ${out.text}` : `<span class="terminal-placeholder">Click ▶ Run to see output...</span>`}
+      </div>
+    </div>
+  `;
+}
+
+function buildList4Body() {
+  const step = state.list4RevealStep;
+  const btnLabel =
+    step < 3 ? `Reveal Step ${step + 1} of 3 →` : "✓ All 3 Steps Revealed";
+  return `
+    <div class="step-pills-row">
+      <span class="step-chip ${step >= 1 ? "active" : ""}">1. Empty list</span>
+      <span class="step-chip ${step >= 2 ? "active" : ""}">2. Loop &amp; check</span>
+      <span class="step-chip ${step >= 3 ? "active" : ""}">3. Append &amp; print</span>
+      <button class="step-reveal-btn" type="button" ${step >= 3 ? "disabled" : ""} onclick="revealList4Next()">${btnLabel}</button>
+    </div>
+    ${buildCodeEditor(4, 7)}
+  `;
+}
+
+function buildList5Body() {
+  const revealed = state.list5SimplifiedRevealed;
+  return `
+    <div class="prereq-card">
+      <div class="prereq-label">Prerequisite Reminder (Traditional Loop)</div>
+      <pre class="prereq-code">confirmed_guests = []
+for guest in guests:
+    if guest["confirmed"]:
+        confirmed_guests.append(guest)</pre>
+    </div>
+    <div class="anim-card glow" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+      <h4>⚡ List Comprehension</h4>
+      ${
+        revealed
+          ? buildCodeEditor(5, 3)
+          : `<button class="anim-btn" type="button" onclick="revealList5Code()">✨ Reveal Simpler Way</button>`
+      }
+    </div>
+  `;
+}
+
+function buildList6Body() {
+  return `
+    <div class="anim-card glow">
+      <h4>✨ General Syntax</h4>
+      <div class="piece-row">
+        <span class="piece-pill p-dark">[</span>
+        <span class="piece-pill p-orange">expression</span>
+        <span class="piece-pill p-blue">for item</span>
+        <span class="piece-pill p-amber">in iterable</span>
+        <span class="piece-pill p-green">if condition</span>
+        <span class="piece-pill p-dark">]</span>
+      </div>
+    </div>
+    ${buildCodeEditor(6, 3)}
+  `;
+}
+
+function buildList7Body() {
+  const mode = state.list7ExprMode; // "guest" | "name"
+  const exprText = mode === "guest" ? "guest" : 'guest["name"]';
+  const preview =
+    mode === "guest"
+      ? `[{"name": "Sienna", "confirmed": True}, {"name": "Riya", "confirmed": True}, {"name": "Arun", "confirmed": True}]`
+      : `["Sienna", "Riya", "Arun"]`;
+
+  return `
+    <div class="anim-card glow">
+      <h4>🍕 Click Expression to Explore</h4>
+      <div class="piece-row">
+        <span class="piece-pill p-dark">[</span>
+        <button class="piece-pill p-orange interactive-pill" type="button" onclick="toggleList7Expr()">${exprText}</button>
+        <span class="piece-pill p-dark muted-pill">for guest in guests if guest["confirmed"]</span>
+        <span class="piece-pill p-dark">]</span>
+      </div>
+      <div class="expr-toggle-row">
+        <button class="mini-tab ${mode === "guest" ? "active" : ""}" type="button" onclick="setList7Expr('guest')">guest (whole dict)</button>
+        <button class="mini-tab ${mode === "name" ? "active" : ""}" type="button" onclick="setList7Expr('name')">guest["name"] (just name)</button>
+      </div>
+    </div>
+    <div class="anim-card">
+      <h4>📤 Value Added to New List</h4>
+      <div class="code-snippet">${preview}</div>
+    </div>
+  `;
+}
+
+function buildList8Body() {
+  const part = state.list8Focus; // "for" | "guest" | "guests"
+  const visitIdx = state.list8VisitIdx;
+  const activeGuest = visitIdx >= 0 ? PARTY_GUESTS[visitIdx] : null;
+  const notes = {
+    for: "<strong>for</strong>: Starts the iteration through the list.",
+    guest: "<strong>guest</strong>: Holds the current element on each step.",
+    guests: "<strong>guests</strong>: The existing iterable (4 guest dictionaries).",
+  };
+
+  return `
+    <div class="anim-card glow">
+      <h4>🔁 Click Each Part to Inspect</h4>
+      <div class="piece-row">
+        <span class="piece-pill p-dark">[</span>
+        <span class="piece-pill p-dark muted-pill">guest</span>
+        <button class="piece-pill p-blue interactive-pill ${part === "for" ? "ring" : ""}" type="button" onclick="setList8Focus('for')">for</button>
+        <button class="piece-pill p-orange interactive-pill ${part === "guest" ? "ring" : ""}" type="button" onclick="setList8Focus('guest')">guest</button>
+        <button class="piece-pill p-amber interactive-pill ${part === "guests" ? "ring" : ""}" type="button" onclick="setList8Focus('guests')">in guests</button>
+        <span class="piece-pill p-dark muted-pill">if guest["confirmed"]</span>
+        <span class="piece-pill p-dark">]</span>
+      </div>
+      <div class="status-note" style="margin-top:6px;">${notes[part]}</div>
+    </div>
+    <div class="slices-4grid">
+      ${PARTY_GUESTS.map((g, idx) => {
+        const visiting = visitIdx === idx;
+        return `
+          <div class="slice-tile ${visiting ? "is-visiting" : ""}" style="cursor:default;">
+            <span class="tile-emoji">${visiting ? "👉" : "💌"}</span>
+            <div class="tile-name">${g.name}</div>
+            <div class="tile-sub">${visiting ? "Current guest" : "Waiting"}</div>
+          </div>`;
+      }).join("")}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <button class="anim-btn" type="button" onclick="playList8Visit()">
+        ${state.list8Playing ? "⏳ Visiting Guests..." : "▶ Animate Guest Visit"}
+      </button>
+      <span class="status-note" style="margin:0;">
+        ${activeGuest ? `guest = {"name": "${activeGuest.name}", "confirmed": ${activeGuest.confirmed ? "True" : "False"}}` : "Click Animate to visit 1 by 1"}
+      </span>
+    </div>
+  `;
+}
+
+function buildList9Body() {
+  const active = state.list9FilterActive;
+  return `
+    <div class="anim-card glow">
+      <h4>🛡️ Click Condition to Filter</h4>
+      <div class="piece-row">
+        <span class="piece-pill p-dark">[</span>
+        <span class="piece-pill p-dark muted-pill">guest for guest in guests</span>
+        <button class="piece-pill p-green interactive-pill ${active ? "ring" : ""}" type="button" onclick="toggleList9Filter()">if guest["confirmed"]</button>
+        <span class="piece-pill p-dark">]</span>
+      </div>
+    </div>
+    <div class="slices-4grid">
+      ${PARTY_GUESTS.map((g) => {
+        const cls = active
+          ? g.confirmed
+            ? "slice-tile selected just-selected"
+            : "slice-tile is-skipped"
+          : "slice-tile";
+        const badge = active
+          ? g.confirmed
+            ? "✓ PASS → add"
+            : "✗ SKIP"
+          : g.confirmed
+            ? "True"
+            : "False";
+        return `
+          <div class="${cls}" style="cursor:default;">
+            <span class="tile-emoji">${g.confirmed ? "✅" : "❌"}</span>
+            <div class="tile-name">${g.name}</div>
+            <div class="tile-sub">${badge}</div>
+          </div>`;
+      }).join("")}
+    </div>
+    <div class="status-note ${active ? "good" : ""}">
+      ${active ? '✓ Expression "guest" is evaluated ONLY for Sienna, Riya, and Arun!' : 'Click if guest["confirmed"] above to test the filter.'}
+    </div>
+  `;
+}
+
+function buildList11Body() {
+  const res = state.list11Result;
+  const maxTime = res ? Math.max(res.normalMs, res.compMs, 0.001) : 1;
+  const normalPct = res ? Math.max(8, Math.round((res.normalMs / maxTime) * 100)) : 0;
+  const compPct = res ? Math.max(8, Math.round((res.compMs / maxTime) * 100)) : 0;
+
+  return `
+    <div class="list-two-col">
+      <div class="code-editor-box">
+        <div class="code-editor-bar">
+          <span class="editor-filename">normal_loop.py</span>
+        </div>
+        <pre class="py-readonly">import time
+
+def normal_loop():
+    result = []
+    for guest in guests:
+        if guest["confirmed"]:
+            result.append(guest)
+    return result
+
+start = time.perf_counter()
+res_a = normal_loop()
+stop = time.perf_counter()</pre>
+      </div>
+      <div class="code-editor-box">
+        <div class="code-editor-bar">
+          <span class="editor-filename">list_comp.py</span>
+        </div>
+        <pre class="py-readonly">import time
+
+def list_comprehension():
+    return [
+        guest for guest in guests
+        if guest["confirmed"]
+    ]
+
+start = time.perf_counter()
+res_b = list_comprehension()
+stop = time.perf_counter()</pre>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <button class="anim-btn" type="button" onclick="runPerfComparison()">▶ Run Comparison</button>
+      <span class="status-note" style="margin:0;">
+        ${res ? `✓ Equivalent results: ${res.count} confirmed guests` : "Same input (guests), measured with start &amp; stop timestamps"}
+      </span>
+    </div>
+    <div class="perf-panel">
+      ${
+        res
+          ? `
+        <div class="perf-row">
+          <span class="perf-label">normal_loop()</span>
+          <div class="perf-track"><div class="perf-bar normal" style="width:${normalPct}%"></div></div>
+          <span class="perf-time">${res.normalMs.toFixed(3)} ms</span>
+        </div>
+        <div class="perf-row">
+          <span class="perf-label">list_comprehension()</span>
+          <div class="perf-track"><div class="perf-bar comp" style="width:${compPct}%"></div></div>
+          <span class="perf-time">${res.compMs.toFixed(3)} ms</span>
+        </div>
+      `
+          : `<div class="tile-sub">Click "▶ Run Comparison" to measure both approaches live on your system.</div>`
+      }
+    </div>
+  `;
+}
+
+function buildList10Body() {
+  const focus = state.list10Focus; // "all" | "expr" | "loop" | "cond"
+  const focusNotes = {
+    all: "Click any colored part below to see how it works with the rest.",
+    expr: "<strong>guest</strong> (Expression): Evaluated only for guests that pass the condition.",
+    loop: "<strong>for guest in guests</strong> (Loop): Visits each guest dictionary one by one.",
+    cond: '<strong>if guest["confirmed"]</strong> (Condition): Keeps only confirmed guests (True).',
+  };
+  return `
+    <div class="anim-card glow">
+      <h4>✨ Interactive Code Breakdown</h4>
+      <div class="code-snippet assemble-code">confirmed_guests = [
+    <button class="code-hl hl-expr ${focus === "expr" ? "ring" : ""}" type="button" onclick="setList10Focus('expr')">guest</button> <button class="code-hl hl-loop ${focus === "loop" ? "ring" : ""}" type="button" onclick="setList10Focus('loop')">for guest in guests</button>
+    <button class="code-hl hl-cond ${focus === "cond" ? "ring" : ""}" type="button" onclick="setList10Focus('cond')">if guest["confirmed"]</button>
+]
+
+print(confirmed_guests)</div>
+      <div class="status-note" style="margin-top:6px;">${focusNotes[focus]}</div>
+    </div>
+    <div class="tray-box">
+      <div class="tray-label">
+        <span>📤 Output: Sienna, Riya, and Arun</span>
+        <span class="poof-badge">3 Confirmed</span>
+      </div>
+      <div class="token-row">
+        <span class="token">Sienna</span>
+        <span class="token">Riya</span>
+        <span class="token">Arun</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildList3Body() {
+  const revealed = state.listChallengeRevealed;
+  const confirmed = PARTY_GUESTS.filter((g) => g.confirmed);
+  return `
+    <div class="slices-4grid">
+      ${PARTY_GUESTS.map((g) => {
+        const cls = revealed
+          ? g.confirmed
+            ? "slice-tile selected just-selected"
+            : "slice-tile is-skipped"
+          : "slice-tile";
+        return `
+          <div class="${cls}" style="cursor:default;">
+            <span class="tile-emoji">${revealed ? (g.confirmed ? "✅" : "❌") : "💌"}</span>
+            <div class="tile-name">${g.name}</div>
+            <div class="tile-sub">${g.confirmed ? "confirmed: True" : "confirmed: False"}</div>
+          </div>`;
+      }).join("")}
+    </div>
+    <button class="anim-btn ${revealed ? "done" : ""}" type="button" onclick="revealConfirmedGuests()">
+      ${revealed ? "✓ 3 Confirmed Guests Found!" : "🔍 Who Confirmed?"}
+    </button>
+    <div class="tray-box">
+      <div class="tray-label">
+        <span>🎉 Confirmed Guests List</span>
+        ${revealed ? `<span class="poof-badge">3 of 4 Confirmed</span>` : ""}
+      </div>
+      <div class="token-row">
+        ${
+          revealed
+            ? confirmed
+                .map(
+                  (g) =>
+                    `<span class="token token-new">"${g.name}"</span>`,
+                )
+                .join("")
+            : `<span class="tile-sub">Click "Who Confirmed?" above to filter the guest list...</span>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+const LIST_SCREENS = [
+  {
+    stageKey: "list-1",
+    label: "Sienna's Birthday Party",
+    eyebrow: "LIST COMPREHENSION · 1 OF 12",
+    getTitle: (n) => `${n}'s Birthday Party`,
+    summary: "Let's prepare for the party!",
+    getVisual: (n) => `
+      <div class="host-scene">
+        <svg class="host-svg" viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="12" width="576" height="336" rx="16" fill="#FFF9F2"/>
+          <!-- Swaying Party Bunting -->
+          <g class="anim-sway">
+            <path d="M36 28 Q300 68 564 28" fill="none" stroke="#8E3D1E" stroke-width="2.5"/>
+            <polygon points="90,37 118,41 104,69" fill="#FF8C42"/>
+            <polygon points="175,47 203,49 189,77" fill="#FFD166"/>
+            <polygon points="260,52 288,52 274,80" fill="#2F7D4D"/>
+            <polygon points="340,52 368,52 354,80" fill="#FF8C42"/>
+            <polygon points="425,47 453,45 439,73" fill="#FFD166"/>
+            <polygon points="505,38 533,34 519,62" fill="#2F7D4D"/>
+          </g>
+          <!-- Confetti Dots -->
+          <circle class="confetti-dot" cx="85" cy="115" r="6" fill="#FF8C42"/>
+          <circle class="confetti-dot delay" cx="515" cy="110" r="6" fill="#2F7D4D"/>
+          <rect class="confetti-dot delay" x="145" y="95" width="11" height="5" rx="2.5" fill="#FFD166"/>
+          <rect class="confetti-dot" x="445" y="135" width="11" height="5" rx="2.5" fill="#FF8C42"/>
+          <!-- Floating Balloons -->
+          <g class="doodle-balloon" style="cursor:default;">
+            <line x1="115" y1="185" x2="115" y2="258" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="115" cy="152" rx="24" ry="30" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+          </g>
+          <g class="doodle-balloon" style="cursor:default;animation-delay:0.6s;">
+            <line x1="485" y1="185" x2="485" y2="258" stroke="#7C685A" stroke-width="2"/>
+            <ellipse cx="485" cy="152" rx="24" ry="30" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
+          </g>
+          <!-- Birthday Cake -->
+          <rect x="225" y="205" width="150" height="54" rx="10" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2.5"/>
+          <path d="M225 220 Q250 232 275 220 Q300 232 325 220 Q350 232 375 220" fill="none" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
+          <rect x="255" y="176" width="10" height="29" rx="2" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.8"/>
+          <ellipse class="candle-flame" cx="260" cy="167" rx="5" ry="9" fill="#FF5722"/>
+          <rect x="295" y="170" width="10" height="35" rx="2" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="1.8"/>
+          <ellipse class="candle-flame" style="animation-delay:0.25s" cx="300" cy="161" rx="5" ry="9" fill="#FF5722"/>
+          <rect x="335" y="176" width="10" height="29" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.8"/>
+          <ellipse class="candle-flame" style="animation-delay:0.5s" cx="340" cy="167" rx="5" ry="9" fill="#FF5722"/>
+          <!-- Party Banner -->
+          <rect x="155" y="276" width="290" height="48" rx="12" fill="#1E1E1E"/>
+          <text x="300" y="306" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#FF8C42">
+            🎂 ${n.toUpperCase()}'S BIRTHDAY PARTY!
+          </text>
+        </svg>
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-2",
+    label: "The Guest List",
+    eyebrow: "LIST COMPREHENSION · 2 OF 12",
+    getTitle: () => "The Guest List",
+    summaryClass: "list2-summary",
+    summary:
+      "This is a <strong>list of dictionaries</strong>. Each dictionary stores a guest name and confirmation status.",
+    getSideVisual: () => `
+      <div class="list2-character-wrap" aria-hidden="true">
+        <svg class="list2-character-svg" viewBox="0 0 220 155" xmlns="http://www.w3.org/2000/svg">
+          <!-- Floating Mini Balloons -->
+          <g class="doodle-balloon" style="cursor:default;">
+            <line x1="30" y1="68" x2="30" y2="112" stroke="#7C685A" stroke-width="1.8"/>
+            <ellipse cx="30" cy="48" rx="14" ry="18" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="25" cy="41" rx="3.5" ry="5.5" fill="#FFD5B8" opacity="0.75"/>
+          </g>
+          <g class="doodle-balloon" style="cursor:default;animation-delay:0.7s;">
+            <line x1="190" y1="72" x2="190" y2="116" stroke="#7C685A" stroke-width="1.8"/>
+            <ellipse cx="190" cy="52" rx="14" ry="18" fill="#FFD166" stroke="#1E1E1E" stroke-width="2"/>
+            <ellipse cx="185" cy="45" rx="3.5" ry="5.5" fill="#FFF8DC" opacity="0.8"/>
+          </g>
+
+          <!-- Twinkling Sparkles -->
+          <text class="anim-twinkle" x="56" y="28" text-anchor="middle" font-size="14">✨</text>
+          <text class="anim-twinkle-delay" x="164" y="26" text-anchor="middle" font-size="14">✨</text>
+
+          <!-- Envelope Back Flap -->
+          <polygon points="56,74 110,36 164,74" fill="#FFE3C8" stroke="#1E1E1E" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="56" y="74" width="108" height="64" rx="8" fill="#FFF6EE" stroke="#1E1E1E" stroke-width="2"/>
+
+          <!-- Bobbing Smiling RSVP Invite Card -->
+          <g class="anim-host-breathe">
+            <rect x="68" y="34" width="84" height="66" rx="10" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2"/>
+            <rect x="76" y="42" width="68" height="14" rx="4" fill="#EAF6EE"/>
+            <text x="110" y="52.5" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" font-weight="bold" fill="#24633C">RSVP · { }</text>
+            <circle class="anim-eye-blink" cx="98" cy="70" r="2.8" fill="#1E1E1E"/>
+            <circle class="anim-eye-blink" cx="122" cy="70" r="2.8" fill="#1E1E1E"/>
+            <path d="M101 79 Q110 86 119 79" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Envelope Front Pocket & Seal -->
+          <polygon points="56,74 110,112 164,74 164,138 56,138" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="110" cy="112" r="10" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.8"/>
+          <text x="110" y="116" text-anchor="middle" font-size="11">🍕</text>
+        </svg>
+      </div>
+    `,
+    getVisual: () => `
+      <div class="scene-box">
+        <div class="svg-banner-card compact">
+          <svg viewBox="0 0 600 84" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="84" fill="#FFFFFF"/>
+            <text x="56" y="52" text-anchor="middle" font-size="28">📋</text>
+            <text x="308" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#1E1E1E">Party Guest List</text>
+            <text x="308" y="59" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#E06D2B">Each dictionary holds one guest name and status.</text>
+            <text class="anim-twinkle" x="548" y="50" text-anchor="middle" font-size="22">💌</text>
+          </svg>
+        </div>
+        <div id="list2-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildList2Body()}
+        </div>
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-3",
+    label: "The Challenge",
+    eyebrow: "LIST COMPREHENSION · 3 OF 12",
+    getTitle: () => "The Challenge",
+    summary:
+      "<strong>Who has confirmed their attendance?</strong><br><br>Sienna needs a new list containing <strong>only confirmed guests</strong>.",
+    getVisual: (n) => `
+      <div class="scene-box">
+        <div class="svg-banner-card compact">
+          <svg viewBox="0 0 600 88" xmlns="http://www.w3.org/2000/svg">
+            <rect width="600" height="88" fill="#FFFFFF"/>
+            <circle cx="64" cy="44" r="22" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
+            <text x="64" y="51" text-anchor="middle" font-size="18">🤔</text>
+            <rect x="108" y="18" width="464" height="52" rx="14" fill="#FFF6EE" stroke="#FF8C42" stroke-width="2"/>
+            <text x="340" y="49" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#4A2511">
+              "${n} asks: Who has confirmed their attendance?"
+            </text>
+          </svg>
+        </div>
+        <div id="list3-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildList3Body()}
+        </div>
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-4",
+    label: "The Traditional Way",
+    eyebrow: "LIST COMPREHENSION · 4 OF 12",
+    getTitle: () => "The Traditional Way",
+    summary:
+      "Reveal the loop in 3 steps:<br>1. Create an empty list.<br>2. Iterate through guests and check confirmation.<br>3. Append confirmed guests.",
+    getVisual: () => `
+      <div id="list4-body" class="anim-stage list-step-shell">
+        ${buildList4Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-5",
+    label: "Can We Simplify This?",
+    eyebrow: "LIST COMPREHENSION · 5 OF 12",
+    getTitle: () => "Can We Simplify This?",
+    summary: "Can we create the same list in a simpler way?",
+    getVisual: () => `
+      <div id="list5-body" class="anim-stage list-step-shell">
+        ${buildList5Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-6",
+    label: "Meet List Comprehension",
+    eyebrow: "LIST COMPREHENSION · 6 OF 12",
+    getTitle: () => "Meet List Comprehension",
+    summary: `
+      <div class="syntax-legend">
+        <div><span class="piece-pill p-orange">expression</span> what to keep</div>
+        <div><span class="piece-pill p-blue">for item</span> loop variable</div>
+        <div><span class="piece-pill p-amber">in iterable</span> source list</div>
+        <div><span class="piece-pill p-green">if condition</span> optional filter</div>
+      </div>
+    `,
+    getVisual: () => `
+      <div id="list6-body" class="anim-stage list-step-shell">
+        ${buildList6Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-7",
+    label: "Part 1 – Expression",
+    eyebrow: "LIST COMPREHENSION · 7 OF 12",
+    getTitle: () => "Part 1 – Expression",
+    summary:
+      "<code>guest</code> determines what value is added to the new list for each element that passes.",
+    getVisual: () => `
+      <div id="list7-body" class="anim-stage list-step-shell">
+        ${buildList7Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-8",
+    label: "Part 2 – For Item In Iterable",
+    eyebrow: "LIST COMPREHENSION · 8 OF 12",
+    getTitle: () => "Part 2 – For Item In Iterable",
+    summary:
+      "<code>for</code> iterates · <code>guest</code> is the current element · <code>guests</code> is the existing iterable.",
+    getVisual: () => `
+      <div id="list8-body" class="anim-stage list-step-shell">
+        ${buildList8Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-9",
+    label: "Part 3 – If Condition",
+    eyebrow: "LIST COMPREHENSION · 9 OF 12",
+    getTitle: () => "Part 3 – If Condition",
+    summary:
+      "The condition filters elements. The expression is evaluated only for elements that pass the condition.",
+    getVisual: () => `
+      <div id="list9-body" class="anim-stage list-step-shell">
+        ${buildList9Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-10",
+    label: "Put Everything Together",
+    eyebrow: "LIST COMPREHENSION · 10 OF 12",
+    getTitle: () => "Put Everything Together",
+    summary:
+      "For each <code>guest</code> in <code>guests</code> that passes <code>if guest[\"confirmed\"]</code>, the expression <code>guest</code> is added—producing <strong>Sienna, Riya, and Arun</strong>.",
+    getVisual: () => `
+      <div id="list10-body" class="anim-stage list-step-shell">
+        ${buildList10Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-11",
+    label: "Does It Improve Performance?",
+    eyebrow: "LIST COMPREHENSION · 11 OF 12",
+    getTitle: () => "Does It Improve Performance?",
+    summary:
+      "Both approaches produce the same result using <code>time.perf_counter()</code> start/stop timestamps.<br><br>Actual timing varies depending on the system and workload.",
+    getVisual: () => `
+      <div id="list11-body" class="anim-stage list-step-shell">
+        ${buildList11Body()}
+      </div>
+    `,
+  },
+  {
+    stageKey: "list-12",
+    label: "When Should We Use It?",
+    eyebrow: "LIST COMPREHENSION · 12 OF 12",
+    getTitle: () => "When Should We Use It?",
+    summary:
+      "List comprehensions shine when code stays short and clear—know when to switch back to a normal loop.",
+    getVisual: () => `
+      <div class="anim-stage list-step-shell">
+        <div class="list-two-col">
+          <div class="anim-card glow">
+            <h4>✅ Use list comprehension</h4>
+            <ul class="guideline-list">
+              <li>Simple transformations.</li>
+              <li>Filtering elements.</li>
+              <li>Creating lists concisely.</li>
+            </ul>
+          </div>
+          <div class="anim-card">
+            <h4>🔁 Prefer a normal loop</h4>
+            <ul class="guideline-list">
+              <li>Complex conditions.</li>
+              <li>Multiple operations.</li>
+              <li>When readability becomes difficult.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="final-takeaway">
+          "Write shorter code, but never sacrifice readability."
+        </div>
+      </div>
+    `,
+  },
+];
+
 const LESSONS = {
   list: {
     id: "list",
@@ -26,10 +877,7 @@ const LESSONS = {
     shortTitle: "List",
     description: "Explore how to create lists in one line.",
     syntax: "[ ... for ... ]",
-    steps: [
-      { label: "The Party Replies", stageKey: 2 },
-      { label: "Shrink the Loop", stageKey: 3 },
-    ],
+    steps: LIST_SCREENS.map((s) => ({ label: s.label, stageKey: s.stageKey })),
   },
   set: {
     id: "set",
@@ -61,6 +909,24 @@ const state = {
   view: "landing", // "landing" | "host" | "select" | "lesson" | "recap"
   activeLesson: null, // "list" | "set" | "dict" | null
   lessonSteps: { list: 0, set: 0, dict: 0 },
+  listVisited: {},
+  listGuestIdx: -1,
+  listChallengeRevealed: false,
+  list4RevealStep: 1,
+  list5SimplifiedRevealed: false,
+  listCodeDrafts: {
+    4: LIST4_STEP_SNIPPETS[1],
+    5: LIST5_DEFAULT_CODE,
+    6: LIST6_DEFAULT_CODE,
+  },
+  listRunOutputs: { 4: null, 5: null, 6: null },
+  list7ExprMode: "guest",
+  list8Focus: "for",
+  list8VisitIdx: -1,
+  list8Playing: false,
+  list9FilterActive: true,
+  list10Focus: "all",
+  list11Result: null,
   completedLessons: { list: false, set: false, dict: false },
   renderedViewKey: "",
   navDirection: 0, // 1 = forward, -1 = backward, 0 = pop
@@ -121,6 +987,9 @@ function getCurrentViewKey() {
 }
 
 function isStepKeyDone(stageKey) {
+  if (typeof stageKey === "string" && stageKey.startsWith("list-")) {
+    return !!state.listVisited[stageKey];
+  }
   if (stageKey <= 1) return true;
   if (stageKey === 2)
     return state.pickedFriendIds.length === 4 && !!state.solvedQuiz[2];
@@ -143,7 +1012,12 @@ function getLessonStatus(lessonId) {
   const isComplete =
     state.completedLessons[lessonId] || doneSteps === steps.length;
   let started = doneSteps > 0;
-  if (lessonId === "list" && state.pickedFriendIds.length > 0) started = true;
+  if (
+    lessonId === "list" &&
+    (state.lessonSteps.list > 0 || Object.keys(state.listVisited).length > 0)
+  ) {
+    started = true;
+  }
   if (lessonId === "set" && state.droppedSliceIndices.length > 0)
     started = true;
   if (lessonId === "dict" && Object.keys(state.sliceAssignments).length > 0)
@@ -155,7 +1029,18 @@ function getCompletedLessonCount() {
   return LESSON_ORDER.filter((id) => getLessonStatus(id).isComplete).length;
 }
 
+let list8TimerId = null;
+
+function stopList8Timer() {
+  if (list8TimerId) {
+    clearInterval(list8TimerId);
+    list8TimerId = null;
+  }
+  state.list8Playing = false;
+}
+
 function clearTransientAnims() {
+  stopList8Timer();
   state.justPickedFriendId = null;
   state.justAddedTokenIndex = -1;
   state.justDroppedIdx = null;
@@ -170,6 +1055,24 @@ function clearTransientAnims() {
 function resetProgressState() {
   state.activeLesson = null;
   state.lessonSteps = { list: 0, set: 0, dict: 0 };
+  state.listVisited = {};
+  state.listGuestIdx = -1;
+  state.listChallengeRevealed = false;
+  state.list4RevealStep = 1;
+  state.list5SimplifiedRevealed = false;
+  state.listCodeDrafts = {
+    4: LIST4_STEP_SNIPPETS[1],
+    5: LIST5_DEFAULT_CODE,
+    6: LIST6_DEFAULT_CODE,
+  };
+  state.listRunOutputs = { 4: null, 5: null, 6: null };
+  state.list7ExprMode = "guest";
+  state.list8Focus = "for";
+  state.list8VisitIdx = -1;
+  state.list8Playing = false;
+  state.list9FilterActive = true;
+  state.list10Focus = "all";
+  state.list11Result = null;
   state.completedLessons = { list: false, set: false, dict: false };
   state.pickedFriendIds = [];
   state.friendFeedback =
@@ -194,8 +1097,14 @@ function resetProgressState() {
 }
 
 function isStageUnlocked() {
-  if (state.view === "landing" || state.view === "host" || state.view === "select")
+  if (
+    state.view === "landing" ||
+    state.view === "host" ||
+    state.view === "select" ||
+    (state.view === "lesson" && state.activeLesson === "list")
+  ) {
     return true;
+  }
   return isStepKeyDone(getCurrentStageKey());
 }
 
@@ -484,6 +1393,10 @@ window.goNext = function () {
   if (state.view === "lesson" && state.activeLesson) {
     const lesson = LESSONS[state.activeLesson];
     const stepIdx = state.lessonSteps[state.activeLesson] || 0;
+    const currentKey = lesson.steps[stepIdx].stageKey;
+    if (state.activeLesson === "list") {
+      state.listVisited[currentKey] = true;
+    }
     if (stepIdx < lesson.steps.length - 1) {
       state.lessonSteps[state.activeLesson] = stepIdx + 1;
       render();
@@ -551,6 +1464,114 @@ window.pickFriend = function (id) {
         : `Added ${friend.name}'s ${friend.pizza} slice (${state.pickedFriendIds.length} of 4).`;
     render();
   }
+};
+
+window.inspectPartyGuest = function (idx) {
+  state.listGuestIdx = idx;
+  render();
+};
+window.revealConfirmedGuests = function () {
+  if (state.listChallengeRevealed) return;
+  state.listChallengeRevealed = true;
+  render();
+};
+window.revealList4Next = function () {
+  if (state.list4RevealStep >= 3) return;
+  state.list4RevealStep++;
+  state.listCodeDrafts[4] = LIST4_STEP_SNIPPETS[state.list4RevealStep];
+  state.listRunOutputs[4] = null;
+  render();
+};
+window.revealList5Code = function () {
+  state.list5SimplifiedRevealed = true;
+  render();
+};
+window.updateListCode = function (stageNum, val) {
+  state.listCodeDrafts[stageNum] = val;
+};
+window.runListCode = function (stageNum) {
+  const code = state.listCodeDrafts[stageNum] ?? "";
+  state.listRunOutputs[stageNum] = runPartyPython(code);
+  render();
+};
+window.toggleList7Expr = function () {
+  state.list7ExprMode = state.list7ExprMode === "guest" ? "name" : "guest";
+  render();
+};
+window.setList7Expr = function (mode) {
+  state.list7ExprMode = mode;
+  render();
+};
+window.setList8Focus = function (part) {
+  state.list8Focus = part;
+  render();
+};
+window.playList8Visit = function () {
+  if (state.list8Playing) return;
+  state.list8Playing = true;
+  state.list8VisitIdx = 0;
+  render();
+  list8TimerId = setInterval(() => {
+    if (state.list8VisitIdx < PARTY_GUESTS.length - 1) {
+      state.list8VisitIdx++;
+      render();
+    } else {
+      stopList8Timer();
+      render();
+    }
+  }, 650);
+};
+window.toggleList9Filter = function () {
+  state.list9FilterActive = !state.list9FilterActive;
+  render();
+};
+window.setList10Focus = function (part) {
+  state.list10Focus = state.list10Focus === part ? "all" : part;
+  render();
+};
+window.runPerfComparison = function () {
+  const now = () =>
+    typeof performance !== "undefined" && performance.now
+      ? performance.now()
+      : Date.now();
+  const iterations = 5000;
+
+  const normalLoop = () => {
+    const result = [];
+    for (let i = 0; i < PARTY_GUESTS.length; i++) {
+      const guest = PARTY_GUESTS[i];
+      if (guest.confirmed) {
+        result.push(guest);
+      }
+    }
+    return result;
+  };
+
+  const listComp = () =>
+    PARTY_GUESTS.filter((guest) => guest.confirmed).map((guest) => guest);
+
+  let resA = [];
+  const startA = now();
+  for (let i = 0; i < iterations; i++) {
+    resA = normalLoop();
+  }
+  const stopA = now();
+
+  let resB = [];
+  const startB = now();
+  for (let i = 0; i < iterations; i++) {
+    resB = listComp();
+  }
+  const stopB = now();
+
+  const equivalent = JSON.stringify(resA) === JSON.stringify(resB);
+  state.list11Result = {
+    normalMs: Math.max(0.001, stopA - startA),
+    compMs: Math.max(0.001, stopB - startB),
+    equivalent,
+    count: resA.length,
+  };
+  render();
 };
 
 window.triggerShrink = function () {
@@ -1109,6 +2130,58 @@ function render() {
   renderProgress();
 
   // Fast incremental update if already on the same view & step (prevents SVG flicker!)
+  if (state.renderedViewKey === viewKey) {
+    if (stageKey === "list-2") {
+      const body = document.getElementById("list2-body");
+      if (body) body.innerHTML = buildList2Body();
+      return;
+    }
+    if (stageKey === "list-3") {
+      const body = document.getElementById("list3-body");
+      if (body) body.innerHTML = buildList3Body();
+      return;
+    }
+    if (stageKey === "list-4") {
+      const body = document.getElementById("list4-body");
+      if (body) body.innerHTML = buildList4Body();
+      return;
+    }
+    if (stageKey === "list-5") {
+      const body = document.getElementById("list5-body");
+      if (body) body.innerHTML = buildList5Body();
+      return;
+    }
+    if (stageKey === "list-6") {
+      const body = document.getElementById("list6-body");
+      if (body) body.innerHTML = buildList6Body();
+      return;
+    }
+    if (stageKey === "list-7") {
+      const body = document.getElementById("list7-body");
+      if (body) body.innerHTML = buildList7Body();
+      return;
+    }
+    if (stageKey === "list-8") {
+      const body = document.getElementById("list8-body");
+      if (body) body.innerHTML = buildList8Body();
+      return;
+    }
+    if (stageKey === "list-9") {
+      const body = document.getElementById("list9-body");
+      if (body) body.innerHTML = buildList9Body();
+      return;
+    }
+    if (stageKey === "list-10") {
+      const body = document.getElementById("list10-body");
+      if (body) body.innerHTML = buildList10Body();
+      return;
+    }
+    if (stageKey === "list-11") {
+      const body = document.getElementById("list11-body");
+      if (body) body.innerHTML = buildList11Body();
+      return;
+    }
+  }
   if (state.renderedViewKey === viewKey && typeof stageKey === "number" && stageKey >= 2) {
     if (stageKey === 2) {
       const body = document.getElementById("stage2-body");
@@ -1336,6 +2409,26 @@ function render() {
       </div>
       <div class="status-note">Watch your badge update on the left, then click "Let's Go →"!</div>
     `;
+  }
+
+  // LIST COMPREHENSION (12-Screen Path)
+  else if (typeof stageKey === "string" && stageKey.startsWith("list-")) {
+    const screen = LIST_SCREENS.find((s) => s.stageKey === stageKey);
+    if (screen) {
+      const isLast = stageKey === LIST_SCREENS[LIST_SCREENS.length - 1].stageKey;
+      vEl.innerHTML = screen.getVisual(n);
+      tEl.innerHTML = `
+        <div>
+          <div class="eyebrow">${screen.eyebrow}</div>
+          <h2 class="stage-title">${screen.getTitle(n)}</h2>
+          <p class="story-copy ${screen.summaryClass || ""}">${screen.summary}</p>
+        </div>
+        ${screen.getSideVisual ? screen.getSideVisual(n) : ""}
+        <div class="status-note">
+          ${isLast ? 'Click "Finish Lesson ✓" below to return.' : 'Click "Next →" below to continue.'}
+        </div>
+      `;
+    }
   }
 
   // STAGE 2: Buzzing Phone + Flying Slices into Tray (List)
