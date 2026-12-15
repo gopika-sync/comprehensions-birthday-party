@@ -89,11 +89,16 @@ function formatPyVal(v) {
   if (v === true) return "True";
   if (v === false) return "False";
   if (v === null || v === undefined) return "None";
-  if (typeof v === "string") return `'${v}'`;
-  if (Array.isArray(v)) return `[${v.map(formatPyVal).join(", ")}]`;
+  if (typeof v === "string") return `"${v}"`;
+  if (Array.isArray(v)) {
+    if (v.length > 0 && typeof v[0] === "object" && v[0] !== null) {
+      return `[\n${v.map((item) => `  ${formatPyVal(item)}`).join(",\n")}\n]`;
+    }
+    return `[${v.map(formatPyVal).join(", ")}]`;
+  }
   if (typeof v === "object") {
     const entries = Object.entries(v).map(
-      ([k, val]) => `'${k}': ${formatPyVal(val)}`,
+      ([k, val]) => `"${k}": ${formatPyVal(val)}`,
     );
     return `{${entries.join(", ")}}`;
   }
@@ -262,9 +267,7 @@ function buildCodeEditor(stageNum, rows = 5) {
         <button class="run-btn" type="button" onclick="runListCode(${stageNum})">▶ Run</button>
       </div>
       <textarea class="py-editor" rows="${rows}" spellcheck="false" oninput="updateListCode(${stageNum}, this.value)">${code}</textarea>
-      <div class="terminal-out ${out ? (out.ok ? "ok" : "err") : ""}">
-        ${out ? `&gt; ${out.text}` : `<span class="terminal-placeholder">Click ▶ Run to see output...</span>`}
-      </div>
+      <div class="terminal-out ${out ? (out.ok ? "ok" : "err") : ""}">${out ? out.text : `<span class="terminal-placeholder">Click ▶ Run to see output...</span>`}</div>
     </div>
   `;
 }
@@ -289,12 +292,12 @@ function buildList5Body() {
   return `
     <div class="prereq-card">
       <div class="prereq-label">Prerequisite Reminder (Traditional Loop)</div>
-      <pre class="prereq-code">confirmed_guests = []
+      <pre class="prereq-code list5-prereq-code">confirmed_guests = []
 for guest in guests:
     if guest["confirmed"]:
         confirmed_guests.append(guest)</pre>
     </div>
-    <div class="anim-card glow" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+    <div class="anim-card glow list5-comp-card">
       <h4>⚡ List Comprehension</h4>
       ${
         revealed
@@ -379,19 +382,19 @@ function buildList8Body() {
       ${PARTY_GUESTS.map((g, idx) => {
         const visiting = visitIdx === idx;
         return `
-          <div class="slice-tile ${visiting ? "is-visiting" : ""}" style="cursor:default;">
+          <div class="slice-tile ${visiting ? "is-visiting" : ""}" onclick="selectList8Guest(${idx})">
             <span class="tile-emoji">${visiting ? "👉" : "💌"}</span>
             <div class="tile-name">${g.name}</div>
-            <div class="tile-sub">${visiting ? "Current guest" : "Waiting"}</div>
+            <div class="tile-sub">${visiting ? "Current guest" : "Tap to visit"}</div>
           </div>`;
       }).join("")}
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <button class="anim-btn" type="button" onclick="playList8Visit()">
-        ${state.list8Playing ? "⏳ Visiting Guests..." : "▶ Animate Guest Visit"}
+        ${state.list8Playing ? "⏳ Visiting Guests (0.25×)..." : "▶ Animate Guest Visit (0.25×)"}
       </button>
-      <span class="status-note" style="margin:0;">
-        ${activeGuest ? `guest = {"name": "${activeGuest.name}", "confirmed": ${activeGuest.confirmed ? "True" : "False"}}` : "Click Animate to visit 1 by 1"}
+      <span class="status-note ${activeGuest ? "good" : ""}" style="margin:0;">
+        ${activeGuest ? `guest = {"name": "${activeGuest.name}", "confirmed": ${activeGuest.confirmed ? "True" : "False"}}` : "Tap any guest card or click Animate"}
       </span>
     </div>
   `;
@@ -439,50 +442,50 @@ function buildList9Body() {
 
 function buildList11Body() {
   const res = state.list11Result;
-  const maxTime = res ? Math.max(res.normalMs, res.compMs, 0.001) : 1;
-  const normalPct = res ? Math.max(8, Math.round((res.normalMs / maxTime) * 100)) : 0;
-  const compPct = res ? Math.max(8, Math.round((res.compMs / maxTime) * 100)) : 0;
+  const maxTime = res ? Math.max(res.normalMs, res.compMs, 0.01) : 1;
+  const normalPct = res ? Math.max(10, Math.round((res.normalMs / maxTime) * 100)) : 0;
+  const compPct = res ? Math.max(10, Math.round((res.compMs / maxTime) * 100)) : 0;
 
   return `
     <div class="list-two-col">
       <div class="code-editor-box">
-        <div class="code-editor-bar">
-          <span class="editor-filename">normal_loop.py</span>
+        <div class="code-editor-bar orange-header">
+          <span class="editor-filename">1. normal_loop.py</span>
         </div>
         <pre class="py-readonly">import time
 
-def normal_loop():
-    result = []
-    for guest in guests:
-        if guest["confirmed"]:
-            result.append(guest)
-    return result
+start = time()
+result = []
+for guest in guests:
+    if guest["confirmed"]:
+        result.append(guest)
+stop = time()
 
-start = time.perf_counter()
-res_a = normal_loop()
-stop = time.perf_counter()</pre>
+print("Execution time:", stop - start)</pre>
+        <div class="terminal-out ${res ? "ok" : ""}">
+          ${res ? `Execution time: ${res.normalSec}` : `<span class="terminal-placeholder">Click ▶ Run Comparison...</span>`}
+        </div>
       </div>
       <div class="code-editor-box">
-        <div class="code-editor-bar">
-          <span class="editor-filename">list_comp.py</span>
+        <div class="code-editor-bar orange-header">
+          <span class="editor-filename">2. list_comp.py</span>
         </div>
         <pre class="py-readonly">import time
 
-def list_comprehension():
-    return [
-        guest for guest in guests
-        if guest["confirmed"]
-    ]
+start = time()
+result = [guest for guest in guests if guest["confirmed"]]
+stop = time()
 
-start = time.perf_counter()
-res_b = list_comprehension()
-stop = time.perf_counter()</pre>
+print("Execution time:", stop - start)</pre>
+        <div class="terminal-out ${res ? "ok" : ""}">
+          ${res ? `Execution time: ${res.compSec}` : `<span class="terminal-placeholder">Click ▶ Run Comparison...</span>`}
+        </div>
       </div>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <button class="anim-btn" type="button" onclick="runPerfComparison()">▶ Run Comparison</button>
-      <span class="status-note" style="margin:0;">
-        ${res ? `✓ Equivalent results: ${res.count} confirmed guests` : "Same input (guests), measured with start &amp; stop timestamps"}
+      <span class="status-note ${res ? "good" : ""}" style="margin:0;">
+        ${res ? "✓ Comparison complete!" : "Run both scripts on the same guest list"}
       </span>
     </div>
     <div class="perf-panel">
@@ -490,17 +493,17 @@ stop = time.perf_counter()</pre>
         res
           ? `
         <div class="perf-row">
-          <span class="perf-label">normal_loop()</span>
+          <span class="perf-label">1. normal_loop.py</span>
           <div class="perf-track"><div class="perf-bar normal" style="width:${normalPct}%"></div></div>
           <span class="perf-time">${res.normalMs.toFixed(3)} ms</span>
         </div>
         <div class="perf-row">
-          <span class="perf-label">list_comprehension()</span>
+          <span class="perf-label">2. list_comp.py</span>
           <div class="perf-track"><div class="perf-bar comp" style="width:${compPct}%"></div></div>
           <span class="perf-time">${res.compMs.toFixed(3)} ms</span>
         </div>
       `
-          : `<div class="tile-sub">Click "▶ Run Comparison" to measure both approaches live on your system.</div>`
+          : `<div class="tile-sub">Click "▶ Run Comparison" to compare execution times.</div>`
       }
     </div>
   `;
@@ -828,7 +831,7 @@ const LIST_SCREENS = [
     eyebrow: "LIST COMPREHENSION · 11 OF 12",
     getTitle: () => "Does It Improve Performance?",
     summary:
-      "Both approaches produce the same result using <code>time.perf_counter()</code> start/stop timestamps.<br><br>Actual timing varies depending on the system and workload.",
+      "<em>Note:</em> Execution times are illustrative. Actual values will vary depending on your computer.",
     getVisual: () => `
       <div id="list11-body" class="anim-stage list-step-shell">
         ${buildList11Body()}
@@ -1506,6 +1509,11 @@ window.setList8Focus = function (part) {
   state.list8Focus = part;
   render();
 };
+window.selectList8Guest = function (idx) {
+  stopList8Timer();
+  state.list8VisitIdx = idx;
+  render();
+};
 window.playList8Visit = function () {
   if (state.list8Playing) return;
   state.list8Playing = true;
@@ -1519,7 +1527,7 @@ window.playList8Visit = function () {
       stopList8Timer();
       render();
     }
-  }, 650);
+  }, 2600);
 };
 window.toggleList9Filter = function () {
   state.list9FilterActive = !state.list9FilterActive;
@@ -1534,41 +1542,36 @@ window.runPerfComparison = function () {
     typeof performance !== "undefined" && performance.now
       ? performance.now()
       : Date.now();
-  const iterations = 5000;
-
-  const normalLoop = () => {
-    const result = [];
-    for (let i = 0; i < PARTY_GUESTS.length; i++) {
-      const guest = PARTY_GUESTS[i];
-      if (guest.confirmed) {
-        result.push(guest);
-      }
-    }
-    return result;
-  };
-
-  const listComp = () =>
-    PARTY_GUESTS.filter((guest) => guest.confirmed).map((guest) => guest);
+  const iterations = 50000;
 
   let resA = [];
   const startA = now();
   for (let i = 0; i < iterations; i++) {
-    resA = normalLoop();
+    const result = [];
+    for (let j = 0; j < PARTY_GUESTS.length; j++) {
+      const guest = PARTY_GUESTS[j];
+      if (guest.confirmed) result.push(guest);
+    }
+    resA = result;
   }
   const stopA = now();
 
   let resB = [];
   const startB = now();
   for (let i = 0; i < iterations; i++) {
-    resB = listComp();
+    resB = PARTY_GUESTS.filter((guest) => guest.confirmed);
   }
   const stopB = now();
 
-  const equivalent = JSON.stringify(resA) === JSON.stringify(resB);
+  const normalMs = Math.max(0.001, stopA - startA);
+  const compMs = Math.max(0.001, stopB - startB);
+
   state.list11Result = {
-    normalMs: Math.max(0.001, stopA - startA),
-    compMs: Math.max(0.001, stopB - startB),
-    equivalent,
+    normalMs,
+    compMs,
+    normalSec: (normalMs / 1000).toFixed(6),
+    compSec: (compMs / 1000).toFixed(6),
+    equivalent: JSON.stringify(resA) === JSON.stringify(resB),
     count: resA.length,
   };
   render();
