@@ -37,13 +37,16 @@ body {
   flex-direction: column;
 }
 
-/* Landing Mode (Stage 0) */
+/* Landing & Welcome Mode */
 body.is-landing .progress-wrap,
-body.is-landing .bottombar {
+body.is-landing .bottombar,
+body.is-welcome .progress-wrap,
+body.is-welcome .bottombar {
   display: none;
 }
 
-body.is-landing .story-card {
+body.is-landing .story-card,
+body.is-welcome .story-card {
   grid-template-columns: 1fr;
   max-width: 700px;
   height: min(490px, 100%);
@@ -187,7 +190,8 @@ body.is-landing .top-lessons-btn {
   animation: stageSlideBack 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.story-card.stage-enter-pop .landing-box {
+.story-card.stage-enter-pop .landing-box,
+.story-card.stage-enter-pop .welcome-box {
   animation: landingEnter 0.48s cubic-bezier(0.22, 1.15, 0.36, 1);
 }
 
@@ -2073,6 +2077,114 @@ body.is-landing .top-lessons-btn {
   font-size: 15.5px;
   font-weight: 700;
   color: #4a2511;
+}
+
+/* ---------- Welcome Screen (Before Step 1) ---------- */
+.welcome-box {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 24px 32px 22px;
+  background: radial-gradient(circle at top, #fff6ee 0%, #ffffff 78%);
+  gap: 14px;
+}
+
+.welcome-host-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--eyebrow);
+  background: var(--tint-bg);
+  border: 1px solid var(--tint-border);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.welcome-lesson-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 2px solid var(--tint-border);
+  border-radius: 16px;
+  padding: 22px 26px 24px;
+  box-shadow: 0 10px 26px rgba(74, 37, 17, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transition: transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  animation: fadeUpSoft 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.welcome-lesson-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 30px rgba(255, 140, 66, 0.16);
+}
+
+.welcome-card-svg {
+  width: 148px;
+  height: 76px;
+  display: block;
+}
+
+.welcome-lesson-card:hover .lc-icon-bob {
+  animation: floatBob 1.3s ease-in-out infinite;
+}
+.welcome-lesson-card:hover .lc-icon-bob.delay-1 {
+  animation-delay: 0.18s;
+}
+.welcome-lesson-card:hover .lc-icon-bob.delay-2 {
+  animation-delay: 0.36s;
+}
+
+.welcome-card-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  color: var(--text-heading);
+  line-height: 1.2;
+}
+
+.welcome-card-sub {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.welcome-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.welcome-opt-btn {
+  font-family: inherit;
+  background: #ffffff;
+  color: var(--text-heading);
+  border: 1.5px solid var(--tint-border);
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.welcome-opt-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  background: var(--tint-bg);
+  box-shadow: 0 4px 12px rgba(255, 140, 66, 0.15);
+}
+
+.welcome-opt-btn:active {
+  transform: scale(0.97);
 }
 
 /* Slide 2 (Party Guest List) Readability & Cute Character */

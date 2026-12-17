@@ -19,22 +19,25 @@ const FRIENDS = [
 
 const COMING_FRIENDS = FRIENDS.filter((f) => f.coming);
 
-const PARTY_GUESTS = [
-  { name: "Sienna", confirmed: true },
-  { name: "Ashika", confirmed: false },
-  { name: "Riya", confirmed: true },
-  { name: "Arun", confirmed: true },
-];
+function getPartyGuests() {
+  return [
+    { name: state.userName, confirmed: true },
+    { name: "Dev", confirmed: false },
+    { name: "Riya", confirmed: true },
+    { name: "Arun", confirmed: true },
+  ];
+}
 
 function buildList2Body() {
+  const guests = getPartyGuests();
   const activeIdx = state.listGuestIdx;
-  const activeGuest = activeIdx >= 0 ? PARTY_GUESTS[activeIdx] : null;
+  const activeGuest = activeIdx >= 0 ? guests[activeIdx] : null;
   return `
     <div class="anim-card list2-code-card">
       <h4>🐍 Python Data: List of Dictionaries</h4>
       <div class="code-snippet guest-code list2-code">guests = [
-${PARTY_GUESTS.map((g, i) => {
-  const comma = i < PARTY_GUESTS.length - 1 ? "," : "";
+${guests.map((g, i) => {
+  const comma = i < guests.length - 1 ? "," : "";
   const hl = activeIdx === i ? "guest-code-line active" : "guest-code-line";
   return `  <span class="${hl}">{"name": "${g.name}", "confirmed": ${g.confirmed ? "True" : "False"}}${comma}</span>`;
 }).join("\n")}
@@ -43,7 +46,7 @@ ${PARTY_GUESTS.map((g, i) => {
     <div class="list2-guests-wrap">
       <div class="guest-cards-heading">Coming to the Party</div>
       <div class="slices-4grid">
-        ${PARTY_GUESTS.map((g, i) => {
+        ${guests.map((g, i) => {
           const selected = activeIdx === i;
           return `
             <div class="slice-tile list2-guest-tile ${selected ? "selected" : ""}" onclick="inspectPartyGuest(${i})">
@@ -151,7 +154,7 @@ function runPartyPython(source) {
     .filter((l) => l.trim().length > 0);
   if (!lines.length) return { ok: false, text: "SyntaxError: empty code" };
 
-  const env = { guests: PARTY_GUESTS };
+  const env = { guests: getPartyGuests() };
   const prints = [];
 
   try {
@@ -326,12 +329,13 @@ function buildList6Body() {
 }
 
 function buildList7Body() {
+  const n = state.userName;
   const mode = state.list7ExprMode; // "guest" | "name"
   const exprText = mode === "guest" ? "guest" : 'guest["name"]';
   const preview =
     mode === "guest"
-      ? `[{"name": "Sienna", "confirmed": True}, {"name": "Riya", "confirmed": True}, {"name": "Arun", "confirmed": True}]`
-      : `["Sienna", "Riya", "Arun"]`;
+      ? `[{"name": "${n}", "confirmed": True}, {"name": "Riya", "confirmed": True}, {"name": "Arun", "confirmed": True}]`
+      : `["${n}", "Riya", "Arun"]`;
 
   return `
     <div class="anim-card glow">
@@ -355,9 +359,10 @@ function buildList7Body() {
 }
 
 function buildList8Body() {
+  const guests = getPartyGuests();
   const part = state.list8Focus; // "for" | "guest" | "guests"
   const visitIdx = state.list8VisitIdx;
-  const activeGuest = visitIdx >= 0 ? PARTY_GUESTS[visitIdx] : null;
+  const activeGuest = visitIdx >= 0 ? guests[visitIdx] : null;
   const notes = {
     for: "<strong>for</strong>: Starts the iteration through the list.",
     guest: "<strong>guest</strong>: Holds the current element on each step.",
@@ -379,7 +384,7 @@ function buildList8Body() {
       <div class="status-note" style="margin-top:6px;">${notes[part]}</div>
     </div>
     <div class="slices-4grid">
-      ${PARTY_GUESTS.map((g, idx) => {
+      ${guests.map((g, idx) => {
         const visiting = visitIdx === idx;
         return `
           <div class="slice-tile ${visiting ? "is-visiting" : ""}" onclick="selectList8Guest(${idx})">
@@ -401,6 +406,7 @@ function buildList8Body() {
 }
 
 function buildList9Body() {
+  const guests = getPartyGuests();
   const active = state.list9FilterActive;
   return `
     <div class="anim-card glow">
@@ -413,7 +419,7 @@ function buildList9Body() {
       </div>
     </div>
     <div class="slices-4grid">
-      ${PARTY_GUESTS.map((g) => {
+      ${guests.map((g) => {
         const cls = active
           ? g.confirmed
             ? "slice-tile selected just-selected"
@@ -435,7 +441,7 @@ function buildList9Body() {
       }).join("")}
     </div>
     <div class="status-note ${active ? "good" : ""}">
-      ${active ? '✓ Expression "guest" is evaluated ONLY for Sienna, Riya, and Arun!' : 'Click if guest["confirmed"] above to test the filter.'}
+      ${active ? `✓ Expression "guest" is evaluated ONLY for ${state.userName}, Riya, and Arun!` : 'Click if guest["confirmed"] above to test the filter.'}
     </div>
   `;
 }
@@ -530,11 +536,11 @@ print(confirmed_guests)</div>
     </div>
     <div class="tray-box">
       <div class="tray-label">
-        <span>📤 Output: Sienna, Riya, and Arun</span>
+        <span>📤 Output: ${state.userName}, Riya, and Arun</span>
         <span class="poof-badge">3 Confirmed</span>
       </div>
       <div class="token-row">
-        <span class="token">Sienna</span>
+        <span class="token">${state.userName}</span>
         <span class="token">Riya</span>
         <span class="token">Arun</span>
       </div>
@@ -543,11 +549,12 @@ print(confirmed_guests)</div>
 }
 
 function buildList3Body() {
+  const guests = getPartyGuests();
   const revealed = state.listChallengeRevealed;
-  const confirmed = PARTY_GUESTS.filter((g) => g.confirmed);
+  const confirmed = guests.filter((g) => g.confirmed);
   return `
     <div class="slices-4grid">
-      ${PARTY_GUESTS.map((g) => {
+      ${guests.map((g) => {
         const cls = revealed
           ? g.confirmed
             ? "slice-tile selected just-selected"
@@ -588,10 +595,16 @@ function buildList3Body() {
 const LIST_SCREENS = [
   {
     stageKey: "list-1",
-    label: "Sienna's Birthday Party",
+    label: "Birthday Party",
     eyebrow: "LIST COMPREHENSION · 1 OF 12",
     getTitle: (n) => `${n}'s Birthday Party`,
     summary: "Let's prepare for the party!",
+    getSideVisual: (n) => `
+      <div class="name-input-wrap">
+        <label for="list1-learner-name">Your Name</label>
+        <input id="list1-learner-name" class="name-input" type="text" value="${n}" oninput="updateName(this.value)" placeholder="Sia" />
+      </div>
+    `,
     getVisual: (n) => `
       <div class="host-scene">
         <svg class="host-svg" viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
@@ -630,10 +643,12 @@ const LIST_SCREENS = [
           <rect x="335" y="176" width="10" height="29" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.8"/>
           <ellipse class="candle-flame" style="animation-delay:0.5s" cx="340" cy="167" rx="5" ry="9" fill="#FF5722"/>
           <!-- Party Banner -->
-          <rect x="155" y="276" width="290" height="48" rx="12" fill="#1E1E1E"/>
-          <text x="300" y="306" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#FF8C42">
-            🎂 ${n.toUpperCase()}'S BIRTHDAY PARTY!
-          </text>
+          <g id="list1-party-banner">
+            <rect x="155" y="276" width="290" height="48" rx="12" fill="#1E1E1E"/>
+            <text id="list1-banner-text" x="300" y="306" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#FF8C42">
+              🎂 ${n.toUpperCase()}'S BIRTHDAY PARTY!
+            </text>
+          </g>
         </svg>
       </div>
     `,
@@ -708,8 +723,8 @@ const LIST_SCREENS = [
     label: "The Challenge",
     eyebrow: "LIST COMPREHENSION · 3 OF 12",
     getTitle: () => "The Challenge",
-    summary:
-      "<strong>Who has confirmed their attendance?</strong><br><br>Sienna needs a new list containing <strong>only confirmed guests</strong>.",
+    summary: (n) =>
+      `<strong>Who has confirmed their attendance?</strong><br><br>${n} needs a new list containing <strong>only confirmed guests</strong>.`,
     getVisual: (n) => `
       <div class="scene-box">
         <div class="svg-banner-card compact">
@@ -817,8 +832,8 @@ const LIST_SCREENS = [
     label: "Put Everything Together",
     eyebrow: "LIST COMPREHENSION · 10 OF 12",
     getTitle: () => "Put Everything Together",
-    summary:
-      "For each <code>guest</code> in <code>guests</code> that passes <code>if guest[\"confirmed\"]</code>, the expression <code>guest</code> is added—producing <strong>Sienna, Riya, and Arun</strong>.",
+    summary: (n) =>
+      `For each <code>guest</code> in <code>guests</code> that passes <code>if guest["confirmed"]</code>, the expression <code>guest</code> is added—producing <strong>${n}, Riya, and Arun</strong>.`,
     getVisual: () => `
       <div id="list10-body" class="anim-stage list-step-shell">
         ${buildList10Body()}
@@ -878,40 +893,16 @@ const LESSONS = {
     id: "list",
     title: "List Comprehension",
     shortTitle: "List",
-    description: "Explore how to create lists in one line.",
-    syntax: "[ ... for ... ]",
     steps: LIST_SCREENS.map((s) => ({ label: s.label, stageKey: s.stageKey })),
-  },
-  set: {
-    id: "set",
-    title: "Set Comprehension",
-    shortTitle: "Set",
-    description: "Discover how to collect only unique elements.",
-    syntax: "{ ... for ... }",
-    steps: [
-      { label: "How Many Flavors?", stageKey: 4 },
-      { label: "Swap the Brackets", stageKey: 5 },
-    ],
-  },
-  dict: {
-    id: "dict",
-    title: "Dictionary Comprehension",
-    shortTitle: "Dictionary",
-    description: "Learn how to create key-value pairs in one line.",
-    syntax: "{ k: v for ... }",
-    steps: [
-      { label: "Pizza Name Flags", stageKey: 6 },
-      { label: "Snap Pairs Together", stageKey: 7 },
-    ],
   },
 };
 
-const LESSON_ORDER = ["list", "set", "dict"];
+const LESSON_ORDER = ["list"];
 
 const state = {
-  view: "landing", // "landing" | "host" | "select" | "lesson" | "recap"
-  activeLesson: null, // "list" | "set" | "dict" | null
-  lessonSteps: { list: 0, set: 0, dict: 0 },
+  view: "landing", // "landing" | "welcome" | "host" | "lesson" | "recap"
+  activeLesson: null, // "list" | null
+  lessonSteps: { list: 0 },
   listVisited: {},
   listGuestIdx: -1,
   listChallengeRevealed: false,
@@ -930,36 +921,16 @@ const state = {
   list9FilterActive: true,
   list10Focus: "all",
   list11Result: null,
-  completedLessons: { list: false, set: false, dict: false },
-  renderedViewKey: "",
-  navDirection: 0, // 1 = forward, -1 = backward, 0 = pop
-  userName: "Sienna",
-  pickedFriendIds: [],
-  friendFeedback: "Tap the 4 friends who ARE coming to add their slices.",
-  shakeId: null,
-  justPickedFriendId: null,
-  justAddedTokenIndex: -1,
-  shrunkListAnim: false,
-  swappedSetAnim: false,
-  snappedDictAnim: false,
-  droppedSliceIndices: [],
-  justDroppedIdx: null,
-  justAddedUniqueIndex: -1,
-  mergedFlavorName: null,
-  justMergedCheese: false,
-  bowlFeedback: "Tap all 4 slices to drop them into the Flavor Bowl.",
-  activeFlagName: null,
-  sliceAssignments: {},
-  justAssignedSliceIdx: null,
-  wrongSliceIdx: null,
-  flagFeedback: "Step 1: Tap a Name Flag above. Step 2: Tap a matching pizza!",
   activeStoryId: null,
   matchedPairs: [],
   justMatchedId: null,
   wrongToolId: null,
   matchFeedback:
     "Match each party moment on the left to its Python tool on the right!",
-  solvedQuiz: {},
+  completedLessons: { list: false },
+  renderedViewKey: "",
+  navDirection: 0, // 1 = forward, -1 = backward, 0 = pop
+  userName: "Sia",
 };
 
 const storyCardEl = document.querySelector(".story-card");
@@ -971,9 +942,9 @@ const indicatorEl = document.getElementById("stage-indicator");
 
 function getCurrentStageKey() {
   if (state.view === "landing") return 0;
+  if (state.view === "welcome") return "welcome";
   if (state.view === "host") return 1;
-  if (state.view === "select") return "select";
-  if (state.view === "recap") return 8;
+  if (state.view === "recap") return "recap";
   if (state.view === "lesson" && state.activeLesson) {
     const stepIdx = state.lessonSteps[state.activeLesson] || 0;
     return LESSONS[state.activeLesson].steps[stepIdx].stageKey;
@@ -993,43 +964,7 @@ function isStepKeyDone(stageKey) {
   if (typeof stageKey === "string" && stageKey.startsWith("list-")) {
     return !!state.listVisited[stageKey];
   }
-  if (stageKey <= 1) return true;
-  if (stageKey === 2)
-    return state.pickedFriendIds.length === 4 && !!state.solvedQuiz[2];
-  if (stageKey === 3) return state.shrunkListAnim && !!state.solvedQuiz[3];
-  if (stageKey === 4)
-    return state.droppedSliceIndices.length === 4 && !!state.solvedQuiz[4];
-  if (stageKey === 5) return state.swappedSetAnim && !!state.solvedQuiz[5];
-  if (stageKey === 6)
-    return (
-      Object.keys(state.sliceAssignments).length === 4 && !!state.solvedQuiz[6]
-    );
-  if (stageKey === 7) return state.snappedDictAnim && !!state.solvedQuiz[7];
-  if (stageKey === 8) return state.matchedPairs.length === 3;
-  return false;
-}
-
-function getLessonStatus(lessonId) {
-  const steps = LESSONS[lessonId].steps;
-  const doneSteps = steps.filter((st) => isStepKeyDone(st.stageKey)).length;
-  const isComplete =
-    state.completedLessons[lessonId] || doneSteps === steps.length;
-  let started = doneSteps > 0;
-  if (
-    lessonId === "list" &&
-    (state.lessonSteps.list > 0 || Object.keys(state.listVisited).length > 0)
-  ) {
-    started = true;
-  }
-  if (lessonId === "set" && state.droppedSliceIndices.length > 0)
-    started = true;
-  if (lessonId === "dict" && Object.keys(state.sliceAssignments).length > 0)
-    started = true;
-  return { doneSteps, totalSteps: steps.length, isComplete, started };
-}
-
-function getCompletedLessonCount() {
-  return LESSON_ORDER.filter((id) => getLessonStatus(id).isComplete).length;
+  return stageKey <= 1;
 }
 
 let list8TimerId = null;
@@ -1044,20 +979,13 @@ function stopList8Timer() {
 
 function clearTransientAnims() {
   stopList8Timer();
-  state.justPickedFriendId = null;
-  state.justAddedTokenIndex = -1;
-  state.justDroppedIdx = null;
-  state.justAddedUniqueIndex = -1;
-  state.mergedFlavorName = null;
-  state.justAssignedSliceIdx = null;
-  state.wrongSliceIdx = null;
   state.justMatchedId = null;
   state.wrongToolId = null;
 }
 
 function resetProgressState() {
   state.activeLesson = null;
-  state.lessonSteps = { list: 0, set: 0, dict: 0 };
+  state.lessonSteps = { list: 0 };
   state.listVisited = {};
   state.listGuestIdx = -1;
   state.listChallengeRevealed = false;
@@ -1076,39 +1004,17 @@ function resetProgressState() {
   state.list9FilterActive = true;
   state.list10Focus = "all";
   state.list11Result = null;
-  state.completedLessons = { list: false, set: false, dict: false };
-  state.pickedFriendIds = [];
-  state.friendFeedback =
-    "Tap the 4 friends who ARE coming to add their slices.";
-  state.shakeId = null;
-  state.shrunkListAnim = false;
-  state.swappedSetAnim = false;
-  state.snappedDictAnim = false;
-  state.droppedSliceIndices = [];
-  state.justMergedCheese = false;
-  state.bowlFeedback = "Tap all 4 slices to drop them into the Flavor Bowl.";
-  state.activeFlagName = null;
-  state.sliceAssignments = {};
-  state.flagFeedback =
-    "Step 1: Tap a Name Flag above. Step 2: Tap a matching pizza!";
   state.activeStoryId = null;
   state.matchedPairs = [];
   state.matchFeedback =
     "Match each party moment on the left to its Python tool on the right!";
-  state.solvedQuiz = {};
+  state.completedLessons = { list: false };
   clearTransientAnims();
 }
 
 function isStageUnlocked() {
-  if (
-    state.view === "landing" ||
-    state.view === "host" ||
-    state.view === "select" ||
-    (state.view === "lesson" && state.activeLesson === "list")
-  ) {
-    return true;
-  }
-  return isStepKeyDone(getCurrentStageKey());
+  if (state.view === "recap") return state.matchedPairs.length === 3;
+  return true;
 }
 
 function getFooterActionsWrap() {
@@ -1129,13 +1035,13 @@ function getFooterActionsWrap() {
 
 function renderProgress() {
   const isLanding = state.view === "landing";
+  const isWelcome = state.view === "welcome";
   document.body.classList.toggle("is-landing", isLanding);
+  document.body.classList.toggle("is-welcome", isWelcome);
   if (topLessonsBtn) {
-    topLessonsBtn.hidden = !(
-      state.view === "lesson" || state.view === "recap"
-    );
+    topLessonsBtn.hidden = true;
   }
-  if (isLanding) return;
+  if (isLanding || isWelcome) return;
 
   const actionsWrap = getFooterActionsWrap();
   const disabled = !isStageUnlocked() ? "disabled" : "";
@@ -1143,24 +1049,27 @@ function renderProgress() {
   if (state.view === "host") {
     progressFillEl.style.width = "100%";
     topStageLabelEl.textContent = "Host Check-In";
-    backBtn.disabled = true;
-    backBtn.textContent = "← Back";
-    indicatorEl.textContent = "Welcome · Enter your name";
+    backBtn.disabled = false;
+    backBtn.textContent = "← Welcome";
+    indicatorEl.textContent = "Host Check-In · Enter your name";
     actionsWrap.innerHTML = `
       <button class="next-btn" type="button" onclick="goNext()">Let's Go →</button>
     `;
     return;
   }
 
-  if (state.view === "select") {
-    const completed = getCompletedLessonCount();
-    const percent = Math.max(8, Math.round((completed / LESSON_ORDER.length) * 100));
+  if (state.view === "recap") {
+    const done = state.matchedPairs.length;
+    const percent = Math.max(15, Math.round((done / 3) * 100));
     progressFillEl.style.width = `${percent}%`;
-    topStageLabelEl.textContent = `${completed} of ${LESSON_ORDER.length} Lessons Done`;
+    topStageLabelEl.textContent = `Party Quiz · ${done}/3 Candles`;
     backBtn.disabled = false;
-    backBtn.textContent = "← Host Check-In";
-    indicatorEl.textContent = `Lesson Selection · ${completed} of ${LESSON_ORDER.length} Completed`;
-    actionsWrap.innerHTML = "";
+    backBtn.textContent = "← Welcome";
+    indicatorEl.textContent = "Party Quiz · Match All 3 Pairs";
+    actionsWrap.innerHTML = `
+      <button class="exit-btn" type="button" ${disabled} onclick="exitToHome()">Exit</button>
+      <button class="next-btn" type="button" ${disabled} onclick="goToWelcome(-1)">Back to Welcome →</button>
+    `;
     return;
   }
 
@@ -1174,101 +1083,20 @@ function renderProgress() {
     progressFillEl.style.width = `${percent}%`;
     topStageLabelEl.textContent = `${lesson.shortTitle} · Step ${stepIdx + 1} of ${totalSteps}`;
     backBtn.disabled = false;
-    backBtn.textContent = stepIdx === 0 ? "← All Lessons" : "← Back";
-    indicatorEl.textContent = `${lesson.title} · Step ${stepIdx + 1} of ${totalSteps} · ${lesson.steps[stepIdx].label}`;
+    backBtn.textContent = stepIdx === 0 ? "← Welcome" : "← Back";
+    const stepLabel = LIST_SCREENS[stepIdx].getTitle(state.userName);
+    indicatorEl.textContent = `${lesson.title} · Step ${stepIdx + 1} of ${totalSteps} · ${stepLabel}`;
 
-    const nextLabel = isFinalStep ? "Finish Lesson ✓" : "Next →";
-    actionsWrap.innerHTML = `
-      <button class="next-btn" type="button" ${disabled} onclick="goNext()">${nextLabel}</button>
-    `;
-    return;
+    if (isFinalStep) {
+      actionsWrap.innerHTML = `
+        <button class="next-btn" type="button" onclick="openPartyQuiz()">Party Quiz 🎂 →</button>
+      `;
+    } else {
+      actionsWrap.innerHTML = `
+        <button class="next-btn" type="button" onclick="goNext()">Next →</button>
+      `;
+    }
   }
-
-  if (state.view === "recap") {
-    const done = state.matchedPairs.length;
-    const percent = Math.max(15, Math.round((done / 3) * 100));
-    progressFillEl.style.width = `${percent}%`;
-    topStageLabelEl.textContent = `Party Quiz · ${done}/3 Candles`;
-    backBtn.disabled = false;
-    backBtn.textContent = "← All Lessons";
-    indicatorEl.textContent = "Party Quiz · Match All 3 Pairs";
-    actionsWrap.innerHTML = `
-      <button class="exit-btn" type="button" ${disabled} onclick="exitToHome()">Exit</button>
-      <button class="next-btn" type="button" ${disabled} onclick="goToSelect(-1)">Back to Lessons →</button>
-    `;
-  }
-}
-
-const QUIZ_CONFIG = {
-  2: {
-    prompt: "Which Python tool keeps repeats in order?",
-    options: [
-      { text: "Set { ... }", correct: false },
-      { text: "List [ ... ]", correct: true },
-      { text: "Dictionary { k: v }", correct: false },
-    ],
-  },
-  3: {
-    prompt: 'What does [f["drink"] for f in friends if f["coming"]] give?',
-    options: [
-      { text: "A List of drinks, keeping repeats", correct: true },
-      { text: "A Set that deletes repeats", correct: false },
-    ],
-  },
-  4: {
-    prompt: "Which Python tool removes repeats automatically?",
-    options: [
-      { text: "List [ ... ]", correct: false },
-      { text: "Set { ... }", correct: true },
-      { text: "Dictionary { k: v }", correct: false },
-    ],
-  },
-  5: {
-    prompt: "Which full line gives ONLY unique toppings?",
-    options: [
-      { text: "[t for t in toppings]", correct: false },
-      { text: "{t for t in toppings}", correct: true },
-    ],
-  },
-  6: {
-    prompt: "Which Python tool connects pairs like Name → Pizza?",
-    options: [
-      { text: "List [ ... ]", correct: false },
-      { text: "Set { ... }", correct: false },
-      { text: "Dictionary { name: pizza }", correct: true },
-    ],
-  },
-  7: {
-    prompt: 'Why is there a colon ":" inside { }?',
-    options: [
-      { text: "To connect each Friend's Name to their Pizza", correct: true },
-      { text: "To delete all the cheese slices", correct: false },
-    ],
-  },
-};
-
-function renderQuiz(stageIdx) {
-  const cfg = QUIZ_CONFIG[stageIdx];
-  const solved = !!state.solvedQuiz[stageIdx];
-  const isFinalStep = stageIdx === 3 || stageIdx === 5 || stageIdx === 7;
-  const solvedMsg = isFinalStep
-    ? "✓ Spot on! Click Finish Lesson ✓ to return."
-    : "✓ Spot on! Click Next to continue.";
-  return `
-    <div class="quiz-box">
-      <div class="quiz-prompt">${cfg.prompt}</div>
-      ${cfg.options
-        .map((opt, i) => {
-          const cls =
-            solved && opt.correct ? "choice-btn correct" : "choice-btn";
-          return `<button class="${cls}" type="button" onclick="answerQuiz(${stageIdx}, ${i}, ${opt.correct})">${opt.text}</button>`;
-        })
-        .join("")}
-      <div id="quiz-status-${stageIdx}" class="status-note ${solved ? "good" : ""}">
-        ${solved ? solvedMsg : ""}
-      </div>
-    </div>
-  `;
 }
 
 // ---------- SVG Confetti Burst Helper (Stage 0) ----------
@@ -1345,8 +1173,33 @@ window.spinDoodlePizza = function (el, cx, cy) {
 // ---------- Global Handlers ----------
 window.enterParty = function () {
   clearTransientAnims();
+  state.navDirection = 0;
+  state.view = "welcome";
+  render();
+};
+window.goToWelcome = function (dir = -1) {
+  clearTransientAnims();
+  state.navDirection = dir;
+  state.view = "welcome";
+  render();
+};
+window.startListLesson = function () {
+  clearTransientAnims();
+  state.navDirection = 1;
+  state.activeLesson = "list";
+  state.view = "lesson";
+  render();
+};
+window.openHostCheckIn = function () {
+  clearTransientAnims();
   state.navDirection = 1;
   state.view = "host";
+  render();
+};
+window.openPartyQuiz = function () {
+  clearTransientAnims();
+  state.navDirection = 1;
+  state.view = "recap";
   render();
 };
 window.exitToHome = function () {
@@ -1358,38 +1211,23 @@ window.exitToHome = function () {
 window.replayParty = function () {
   resetProgressState();
   state.navDirection = -1;
-  state.view = "select";
-  render();
-};
-window.goToSelect = function (dir = -1) {
-  clearTransientAnims();
-  state.navDirection = dir;
-  state.view = "select";
+  state.activeLesson = "list";
+  state.view = "lesson";
   render();
 };
 window.openLesson = function (lessonId) {
   if (!LESSONS[lessonId]) return;
   clearTransientAnims();
-  const status = getLessonStatus(lessonId);
-  if (status.isComplete) {
-    state.lessonSteps[lessonId] = 0;
-  }
   state.navDirection = 1;
   state.activeLesson = lessonId;
   state.view = "lesson";
-  render();
-};
-window.openRecap = function () {
-  clearTransientAnims();
-  state.navDirection = 1;
-  state.view = "recap";
   render();
 };
 window.goNext = function () {
   clearTransientAnims();
   state.navDirection = 1;
   if (state.view === "host") {
-    state.view = "select";
+    state.view = "welcome";
     render();
     return;
   }
@@ -1397,22 +1235,19 @@ window.goNext = function () {
     const lesson = LESSONS[state.activeLesson];
     const stepIdx = state.lessonSteps[state.activeLesson] || 0;
     const currentKey = lesson.steps[stepIdx].stageKey;
-    if (state.activeLesson === "list") {
-      state.listVisited[currentKey] = true;
-    }
+    state.listVisited[currentKey] = true;
     if (stepIdx < lesson.steps.length - 1) {
       state.lessonSteps[state.activeLesson] = stepIdx + 1;
       render();
     } else {
       state.completedLessons[state.activeLesson] = true;
-      state.view = "select";
       render();
     }
   }
 };
 
 window.updateName = function (val) {
-  state.userName = val.trim() || "Sienna";
+  state.userName = val.trim() || "Sia";
   const badge = document.getElementById("live-host-name");
   if (badge) badge.textContent = `HOST: ${state.userName.toUpperCase()}`;
   const badgeGroup = document.getElementById("live-host-badge");
@@ -1421,51 +1256,20 @@ window.updateName = function (val) {
     void badgeGroup.getBoundingClientRect();
     badgeGroup.classList.add("badge-flash");
   }
-};
-
-window.answerQuiz = function (stageIdx, optIdx, isCorrect) {
-  if (isCorrect) {
-    state.solvedQuiz[stageIdx] = true;
-    renderProgress();
-    const quizSlot = document.getElementById(`quiz-slot-${stageIdx}`);
-    if (quizSlot) quizSlot.innerHTML = renderQuiz(stageIdx);
-  } else {
-    const note = document.getElementById(`quiz-status-${stageIdx}`);
-    note.className = "status-note warn";
-    note.textContent = "Not quite — think about what the story needs!";
-    const tEl = document.getElementById("text-panel");
-    const buttons = tEl.querySelectorAll(".choice-btn");
-    if (buttons[optIdx]) {
-      buttons[optIdx].classList.remove("wrong");
-      void buttons[optIdx].offsetWidth;
-      buttons[optIdx].classList.add("wrong");
-    }
+  const list1Title = document.getElementById("list1-stage-title");
+  if (list1Title) list1Title.textContent = `${state.userName}'s Birthday Party`;
+  const list1BannerText = document.getElementById("list1-banner-text");
+  if (list1BannerText) {
+    list1BannerText.textContent = `🎂 ${state.userName.toUpperCase()}'S BIRTHDAY PARTY!`;
   }
-};
-
-window.pickFriend = function (id) {
-  const friend = FRIENDS.find((f) => f.id === id);
-  if (!friend.coming) {
-    state.shakeId = id;
-    state.justPickedFriendId = null;
-    state.justAddedTokenIndex = -1;
-    state.friendFeedback = "🤧 Achoo! Aman is sick and can't make it today.";
-    render();
-    setTimeout(() => {
-      state.shakeId = null;
-    }, 360);
-    return;
+  const list1Banner = document.getElementById("list1-party-banner");
+  if (list1Banner) {
+    list1Banner.classList.remove("badge-flash");
+    void list1Banner.getBoundingClientRect();
+    list1Banner.classList.add("badge-flash");
   }
-  if (!state.pickedFriendIds.includes(id)) {
-    state.shakeId = null;
-    state.pickedFriendIds.push(id);
-    state.justPickedFriendId = id;
-    state.justAddedTokenIndex = state.pickedFriendIds.length - 1;
-    state.friendFeedback =
-      state.pickedFriendIds.length === 4
-        ? "All 4 friends added! Notice 'Cheese' appears twice!"
-        : `Added ${friend.name}'s ${friend.pizza} slice (${state.pickedFriendIds.length} of 4).`;
-    render();
+  if (state.view === "lesson" && state.activeLesson === "list" && state.lessonSteps.list === 0) {
+    indicatorEl.textContent = `List Comprehension · Step 1 of ${LIST_SCREENS.length} · ${state.userName}'s Birthday Party`;
   }
 };
 
@@ -1520,7 +1324,8 @@ window.playList8Visit = function () {
   state.list8VisitIdx = 0;
   render();
   list8TimerId = setInterval(() => {
-    if (state.list8VisitIdx < PARTY_GUESTS.length - 1) {
+    const guests = getPartyGuests();
+    if (state.list8VisitIdx < guests.length - 1) {
       state.list8VisitIdx++;
       render();
     } else {
@@ -1538,6 +1343,7 @@ window.setList10Focus = function (part) {
   render();
 };
 window.runPerfComparison = function () {
+  const guests = getPartyGuests();
   const now = () =>
     typeof performance !== "undefined" && performance.now
       ? performance.now()
@@ -1548,8 +1354,8 @@ window.runPerfComparison = function () {
   const startA = now();
   for (let i = 0; i < iterations; i++) {
     const result = [];
-    for (let j = 0; j < PARTY_GUESTS.length; j++) {
-      const guest = PARTY_GUESTS[j];
+    for (let j = 0; j < guests.length; j++) {
+      const guest = guests[j];
       if (guest.confirmed) result.push(guest);
     }
     resA = result;
@@ -1559,7 +1365,7 @@ window.runPerfComparison = function () {
   let resB = [];
   const startB = now();
   for (let i = 0; i < iterations; i++) {
-    resB = PARTY_GUESTS.filter((guest) => guest.confirmed);
+    resB = guests.filter((guest) => guest.confirmed);
   }
   const stopB = now();
 
@@ -1577,101 +1383,17 @@ window.runPerfComparison = function () {
   render();
 };
 
-window.triggerShrink = function () {
-  if (state.shrunkListAnim) return;
-  state.shrunkListAnim = true;
-  render();
-};
-window.triggerSwap = function () {
-  if (state.swappedSetAnim) return;
-  state.swappedSetAnim = true;
-  render();
-};
-window.triggerSnap = function () {
-  if (state.snappedDictAnim) return;
-  state.snappedDictAnim = true;
-  render();
-};
-
-window.dropSlice = function (idx) {
-  if (state.droppedSliceIndices.includes(idx)) return;
-  const slice = COMING_FRIENDS[idx];
-  const existing = state.droppedSliceIndices.map(
-    (i) => COMING_FRIENDS[i].pizza,
-  );
-  const uniqueBefore = [...new Set(existing)];
-  const isRepeat = existing.includes(slice.pizza);
-
-  state.droppedSliceIndices.push(idx);
-  state.justDroppedIdx = idx;
-  state.justMergedCheese = isRepeat;
-
-  if (isRepeat) {
-    state.justAddedUniqueIndex = -1;
-    state.mergedFlavorName = slice.pizza;
-  } else {
-    state.justAddedUniqueIndex = uniqueBefore.length;
-    state.mergedFlavorName = null;
-  }
-
-  state.bowlFeedback = isRepeat
-    ? `POOF! ✨ Repeat '${slice.pizza}' merged! Only unique flavors stay.`
-    : `Added '${slice.pizza}' flavor! (${uniqueBefore.length + 1} unique so far)`;
-  render();
-};
-
-window.selectFlag = function (name) {
-  if (Object.values(state.sliceAssignments).includes(name)) return;
-  clearTransientAnims();
-  state.activeFlagName = name;
-  const wanted = FRIENDS.find((f) => f.name === name).pizza;
-  state.flagFeedback = `Flag '${name}' picked! Now tap a ${wanted} slice.`;
-  render();
-};
-
-window.assignSlice = function (sliceIdx) {
-  if (!state.activeFlagName) {
-    state.flagFeedback = "First tap one of the Name Flags at the top!";
-    render();
-    return;
-  }
-  if (state.sliceAssignments[sliceIdx]) return;
-  const targetSlice = COMING_FRIENDS[sliceIdx];
-  const chosenFriend = FRIENDS.find((f) => f.name === state.activeFlagName);
-
-  if (targetSlice.pizza !== chosenFriend.pizza) {
-    state.wrongSliceIdx = sliceIdx;
-    state.justAssignedSliceIdx = null;
-    state.flagFeedback = `${chosenFriend.name} asked for ${chosenFriend.pizza}, not ${targetSlice.pizza}!`;
-    render();
-    setTimeout(() => {
-      state.wrongSliceIdx = null;
-    }, 380);
-    return;
-  }
-  state.sliceAssignments[sliceIdx] = chosenFriend.name;
-  state.justAssignedSliceIdx = sliceIdx;
-  state.wrongSliceIdx = null;
-  state.activeFlagName = null;
-  const count = Object.keys(state.sliceAssignments).length;
-  state.flagFeedback =
-    count === 4
-      ? "Every slice now has its Name Flag! Zero confusion!"
-      : `Flagged ${count} of 4 slices! Pick the next Name Flag.`;
-  render();
-};
-
 window.pickStoryCard = function (typeId) {
   if (state.matchedPairs.includes(typeId)) return;
   clearTransientAnims();
   state.activeStoryId = typeId;
-  state.matchFeedback = "Now click the matching Python tool on the right!";
+  state.matchFeedback = "Now click the matching Python part on the right!";
   render();
 };
 
 window.pickToolCard = function (toolId) {
   if (!state.activeStoryId) {
-    state.matchFeedback = "First click a party moment on the left!";
+    state.matchFeedback = "First click a party goal on the left!";
     render();
     return;
   }
@@ -1683,12 +1405,12 @@ window.pickToolCard = function (toolId) {
     state.activeStoryId = null;
     state.matchFeedback =
       state.matchedPairs.length === 3
-        ? "🎉 All 3 candles lit! Exit and Replay are now unlocked!"
+        ? "🎉 All 3 candles lit! Exit and Back to Welcome are unlocked!"
         : `Nice match! Candle ${state.matchedPairs.length} of 3 lit!`;
   } else {
     state.justMatchedId = null;
     state.wrongToolId = toolId;
-    state.matchFeedback = "Not quite that one—think about repeats or pairs!";
+    state.matchFeedback = "Not quite that one—think about what each part does!";
     setTimeout(() => {
       state.wrongToolId = null;
     }, 380);
@@ -1696,243 +1418,7 @@ window.pickToolCard = function (toolId) {
   render();
 };
 
-// ---------- Stage Dynamic Body Renderers ----------
-function buildStage2Body() {
-  const pickedPizzas = state.pickedFriendIds.map(
-    (id) => FRIENDS.find((f) => f.id === id).pizza,
-  );
-  const cheeseCount = pickedPizzas.filter((p) => p === "Cheese").length;
-
-  return `
-    <div class="friends-grid">
-      ${FRIENDS.map((f) => {
-        const picked = state.pickedFriendIds.includes(f.id);
-        const cls = [
-          "friend-tile",
-          picked ? "selected" : "",
-          state.justPickedFriendId === f.id ? "just-selected" : "",
-          !f.coming ? "sick" : "",
-          state.shakeId === f.id ? "shake" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return `
-          <div class="${cls}" onclick="pickFriend(${f.id})">
-            <span class="tile-emoji">${f.emoji}</span>
-            <div class="tile-name">${f.name}</div>
-            <div class="tile-sub">${f.coming ? f.pizza : f.note}</div>
-          </div>`;
-      }).join("")}
-    </div>
-    <div class="tray-box">
-      <div class="tray-label">
-        <span>🍕 Order Tray (${pickedPizzas.length} of 4 slices)</span>
-        ${cheeseCount === 2 ? `<span class="poof-badge">2× Cheese Kept!</span>` : ""}
-      </div>
-      <div class="token-row">
-        ${
-          pickedPizzas.length
-            ? pickedPizzas
-                .map((p, idx) => {
-                  const isNew = idx === state.justAddedTokenIndex;
-                  const isRepeat = p === "Cheese" && cheeseCount === 2;
-                  const cls = [
-                    "token",
-                    isNew ? "token-new" : "",
-                    isRepeat ? "token-repeat" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  return `<span class="${cls}">'${p}'</span>`;
-                })
-                .join("")
-            : `<span class="tile-sub">Tap the 4 coming friends above...</span>`
-        }
-      </div>
-    </div>
-    <div class="status-note ${state.pickedFriendIds.length === 4 ? "good" : ""}">${state.friendFeedback}</div>
-  `;
-}
-
-function buildStage3Body() {
-  return `
-    <div class="anim-card ${state.shrunkListAnim ? "is-compressed" : ""}">
-      <h4>🐢 What You Already Know (4-Line For Loop)</h4>
-      <div class="code-snippet">slices = []
-<span class="code-line-highlight hl-dark">for f in friends</span>:
-    <span class="code-line-highlight hl-green">if f["coming"]</span>:
-        slices.append(<span class="code-line-highlight hl-orange">f["pizza"]</span>)</div>
-    </div>
-    <button class="anim-btn ${state.shrunkListAnim ? "done" : ""}" type="button" onclick="triggerShrink()">
-      ${state.shrunkListAnim ? "✓ Shrunk into 1 Line!" : "⚡ Click to Shrink Loop!"}
-    </button>
-    <div class="anim-card ${state.shrunkListAnim ? "glow" : ""}">
-      <h4>✨ 1-Line List Comprehension</h4>
-      ${
-        state.shrunkListAnim
-          ? `
-        <div class="piece-row">
-          <span class="piece-pill p-dark">[</span>
-          <span class="piece-pill p-orange">f["pizza"]</span>
-          <span class="piece-pill p-dark">for f in friends</span>
-          <span class="piece-pill p-green">if f["coming"]</span>
-          <span class="piece-pill p-dark">]</span>
-        </div>
-      `
-          : `<p class="tile-sub" style="margin-top:4px;">Click the orange button above to watch the 4 lines accordion-fold into 1!</p>`
-      }
-    </div>
-  `;
-}
-
-function buildStage4Body() {
-  const uniqueFlavors = [
-    ...new Set(state.droppedSliceIndices.map((i) => COMING_FRIENDS[i].pizza)),
-  ];
-  return `
-    <div class="slices-4grid">
-      ${COMING_FRIENDS.map((f, idx) => {
-        const used = state.droppedSliceIndices.includes(idx);
-        const cls = [
-          "slice-tile",
-          used ? "selected" : "",
-          state.justDroppedIdx === idx ? "just-selected" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return `
-          <div class="${cls}" onclick="dropSlice(${idx})">
-            <span class="tile-emoji">${f.emoji}</span>
-            <div class="tile-name">${f.pizza}</div>
-            <div class="tile-sub">${used ? "In bowl ✓" : "Tap slice"}</div>
-          </div>`;
-      }).join("")}
-    </div>
-    <div class="tray-box">
-      <div class="tray-label">
-        <span>🥗 Unique Flavor Bowl (${uniqueFlavors.length} unique flavors)</span>
-        ${state.justMergedCheese ? `<span class="poof-badge">POOF! ✨ Merged!</span>` : ""}
-      </div>
-      <div class="token-row">
-        ${
-          uniqueFlavors.length
-            ? uniqueFlavors
-                .map((fl, idx) => {
-                  const isNew = idx === state.justAddedUniqueIndex;
-                  const isMerged = fl === state.mergedFlavorName;
-                  const cls = [
-                    "token unique",
-                    isNew ? "token-new" : "",
-                    isMerged ? "token-merged" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  return `<span class="${cls}">'${fl}'</span>`;
-                })
-                .join("")
-            : `<span class="tile-sub">Tap all 4 slices above...</span>`
-        }
-      </div>
-    </div>
-    <div class="status-note ${state.droppedSliceIndices.length === 4 ? "good" : ""}">${state.bowlFeedback}</div>
-  `;
-}
-
-function buildStage5Body() {
-  return `
-    <div class="anim-card ${state.swappedSetAnim ? "is-compressed" : ""}">
-      <h4>📦 Your 1-Line List (Has 2 Cheese Slices)</h4>
-      <div class="code-snippet">[f["pizza"] for f in friends if f["coming"]]</div>
-    </div>
-    <button class="anim-btn ${state.swappedSetAnim ? "done" : ""}" type="button" onclick="triggerSwap()">
-      ${state.swappedSetAnim ? "✓ Swapped to { Set }!" : "✨ Swap [ ] to { }!"}
-    </button>
-    <div class="anim-card ${state.swappedSetAnim ? "glow" : ""}">
-      <h4>🥗 1-Line Set Comprehension</h4>
-      ${
-        state.swappedSetAnim
-          ? `
-        <div class="piece-row" style="align-items:center;">
-          <span class="piece-pill p-orange pill-swap-bracket">{</span>
-          <span class="piece-pill p-dark">f["pizza"] for f in friends if f["coming"]</span>
-          <span class="piece-pill p-orange pill-swap-bracket">}</span>
-          <span class="sweep-ghost">🧹 'Cheese' dupe swept!</span>
-        </div>
-      `
-          : `<p class="tile-sub" style="margin-top:4px;">Click the button above to flip [ ] into { } and sweep away repeats!</p>`
-      }
-    </div>
-  `;
-}
-
-function buildStage6Body() {
-  const usedFlags = Object.values(state.sliceAssignments);
-  const assignedCount = Object.keys(state.sliceAssignments).length;
-  return `
-    <div class="flag-rack">
-      ${COMING_FRIENDS.map((f) => {
-        const used = usedFlags.includes(f.name);
-        const active = state.activeFlagName === f.name;
-        return `<div class="flag-chip ${active ? "active" : ""} ${used ? "used" : ""}" onclick="selectFlag('${f.name}')">🚩 ${f.name}</div>`;
-      }).join("")}
-    </div>
-    <div class="slices-4grid">
-      ${COMING_FRIENDS.map((f, idx) => {
-        const owner = state.sliceAssignments[idx];
-        const cls = [
-          "slice-tile",
-          owner ? "selected" : "",
-          state.justAssignedSliceIdx === idx ? "just-selected" : "",
-          state.wrongSliceIdx === idx ? "shake" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return `
-          <div class="${cls}" onclick="assignSlice(${idx})">
-            <span class="tile-emoji">${f.emoji}</span>
-            <div class="tile-name">${f.pizza}</div>
-            ${owner ? `<span class="flag-sticker">🚩 ${owner} ✓</span>` : `<div class="tile-sub">Needs flag</div>`}
-          </div>`;
-      }).join("")}
-    </div>
-    <div class="status-note ${assignedCount === 4 ? "good" : ""}">${state.flagFeedback}</div>
-  `;
-}
-
-function buildStage7Body() {
-  return `
-    <div class="anim-card ${state.snappedDictAnim ? "is-compressed" : ""}">
-      <h4>🐢 4-Line Loop Building Name Tags</h4>
-      <div class="code-snippet">tags = {}
-<span class="code-line-highlight hl-dark">for f in friends</span>:
-    <span class="code-line-highlight hl-green">if f["coming"]</span>:
-        tags[<span class="code-line-highlight hl-orange">f["name"]</span>] = <span class="code-line-highlight hl-orange">f["pizza"]</span></div>
-    </div>
-    <button class="anim-btn ${state.snappedDictAnim ? "done" : ""}" type="button" onclick="triggerSnap()">
-      ${state.snappedDictAnim ? "✓ Pairs Snapped into 1 Line!" : "🚩 Snap Pairs into 1 Line!"}
-    </button>
-    <div class="anim-card ${state.snappedDictAnim ? "glow" : ""}">
-      <h4>🚩 1-Line Dictionary Comprehension</h4>
-      ${
-        state.snappedDictAnim
-          ? `
-        <div class="piece-row">
-          <span class="piece-pill p-dark">{</span>
-          <span class="piece-pill p-orange pill-magnet-snap-l">f["name"]</span>
-          <span class="piece-pill p-dark">:</span>
-          <span class="piece-pill p-orange pill-magnet-snap-r">f["pizza"]</span>
-          <span class="piece-pill p-dark">for f in friends</span>
-          <span class="piece-pill p-green">if f["coming"]</span>
-          <span class="piece-pill p-dark">}</span>
-        </div>
-      `
-          : `<p class="tile-sub" style="margin-top:4px;">Click the button above to snap Name Flags & Pizzas into 1 line!</p>`
-      }
-    </div>
-  `;
-}
-
-function buildStage8BannerSvg() {
+function buildRecapBannerSvg() {
   const doneCount = state.matchedPairs.length;
   const allDone = doneCount === 3;
   const justLitCandle = state.justMatchedId ? doneCount : -1;
@@ -1952,24 +1438,20 @@ function buildStage8BannerSvg() {
   return `
     <svg viewBox="0 0 600 118" xmlns="http://www.w3.org/2000/svg">
       <rect width="600" height="118" fill="${allDone ? "#EAF6EE" : "#FFFFFF"}"/>
-      <!-- Birthday Cake with 3 Candles that Light Up as You Match! -->
       <rect x="46" y="64" width="110" height="38" rx="8" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
       <path d="M46 74 Q64 84 82 74 Q101 84 119 74 Q138 84 156 74" fill="none" stroke="#FFFDF9" stroke-width="5" stroke-linecap="round"/>
-      <!-- Candle 1 -->
       <rect x="68" y="42" width="8" height="22" rx="2" fill="#FFD166" stroke="#1E1E1E" stroke-width="1.5"/>
       ${renderCandleFlame(1, 72)}
-      <!-- Candle 2 -->
       <rect x="97" y="42" width="8" height="22" rx="2" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="1.5"/>
       ${renderCandleFlame(2, 101)}
-      <!-- Candle 3 -->
       <rect x="126" y="42" width="8" height="22" rx="2" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="1.5"/>
       ${renderCandleFlame(3, 130)}
 
       <text x="365" y="48" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1E1E1E">
-        ${allDone ? "🎂 All 3 Candles Lit! Party Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
+        ${allDone ? "🎂 All 3 Candles Lit! Party Quiz Complete!" : "🕯️ Match Pairs to Light All 3 Candles (" + doneCount + "/3)"}
       </text>
       <text x="365" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#6B6B6B">
-        ${allDone ? "Exit and Back to Lessons are unlocked below!" : "Tap a Party Moment on the left, then its Python Tool on the right."}
+        ${allDone ? "Exit and Back to Welcome are unlocked below!" : "Tap a Party Goal on the left, then its Python Part on the right."}
       </text>
       ${
         allDone
@@ -1986,30 +1468,30 @@ function buildStage8BannerSvg() {
   `;
 }
 
-function buildStage8Body() {
+function buildRecapBody() {
   const allDone = state.matchedPairs.length === 3;
   return `
     <div class="match-grid">
       <div class="match-col">
-        <div class="match-card ${state.activeStoryId === "list" ? "active" : ""} ${state.matchedPairs.includes("list") ? "matched" : ""}" onclick="pickStoryCard('list')">
-          <strong>🍕 Order Every Slice</strong><br><span class="tile-sub">Keep repeats in order</span>
+        <div class="match-card ${state.activeStoryId === "names" ? "active" : ""} ${state.matchedPairs.includes("names") ? "matched" : ""}" onclick="pickStoryCard('names')">
+          <strong>Make a guest name list.</strong>
         </div>
-        <div class="match-card ${state.activeStoryId === "set" ? "active" : ""} ${state.matchedPairs.includes("set") ? "matched" : ""}" onclick="pickStoryCard('set')">
-          <strong>🥗 Count Unique Flavors</strong><br><span class="tile-sub">Merge repeat flavors</span>
+        <div class="match-card ${state.activeStoryId === "confirmed" ? "active" : ""} ${state.matchedPairs.includes("confirmed") ? "matched" : ""}" onclick="pickStoryCard('confirmed')">
+          <strong>Keep only guests who confirmed.</strong>
         </div>
-        <div class="match-card ${state.activeStoryId === "dict" ? "active" : ""} ${state.matchedPairs.includes("dict") ? "matched" : ""}" onclick="pickStoryCard('dict')">
-          <strong>🚩 Stick Name Flags On</strong><br><span class="tile-sub">Connect Friend → Pizza</span>
+        <div class="match-card ${state.activeStoryId === "confirmedNames" ? "active" : ""} ${state.matchedPairs.includes("confirmedNames") ? "matched" : ""}" onclick="pickStoryCard('confirmedNames')">
+          <strong>Collect names of guests who confirmed.</strong>
         </div>
       </div>
       <div class="match-col">
-        <div class="match-card ${state.matchedPairs.includes("set") ? "matched" : ""} ${state.wrongToolId === "set" ? "shake" : ""}" onclick="pickToolCard('set')">
-          <strong>{ Set Comprehension }</strong><br><span class="tile-sub">{f["pizza"] for f in friends}</span>
+        <div class="match-card ${state.matchedPairs.includes("confirmedNames") ? "matched" : ""} ${state.wrongToolId === "confirmedNames" ? "shake" : ""}" onclick="pickToolCard('confirmedNames')">
+          <code>[guest["name"] for guest in guests if guest["confirmed"]]</code>
         </div>
-        <div class="match-card ${state.matchedPairs.includes("dict") ? "matched" : ""} ${state.wrongToolId === "dict" ? "shake" : ""}" onclick="pickToolCard('dict')">
-          <strong>{ Dict: Comprehension }</strong><br><span class="tile-sub">{f["name"]: f["pizza"] ...}</span>
+        <div class="match-card ${state.matchedPairs.includes("confirmed") ? "matched" : ""} ${state.wrongToolId === "confirmed" ? "shake" : ""}" onclick="pickToolCard('confirmed')">
+          <code>[guest for guest in guests if guest["confirmed"]]</code>
         </div>
-        <div class="match-card ${state.matchedPairs.includes("list") ? "matched" : ""} ${state.wrongToolId === "list" ? "shake" : ""}" onclick="pickToolCard('list')">
-          <strong>[ List Comprehension ]</strong><br><span class="tile-sub">[f["pizza"] for f in friends]</span>
+        <div class="match-card ${state.matchedPairs.includes("names") ? "matched" : ""} ${state.wrongToolId === "names" ? "shake" : ""}" onclick="pickToolCard('names')">
+          <code>[guest["name"] for guest in guests]</code>
         </div>
       </div>
     </div>
@@ -2017,97 +1499,6 @@ function buildStage8Body() {
   `;
 }
 
-function getLessonCardIllustration(lessonId) {
-  if (lessonId === "list") {
-    return `
-      <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="6" y="8" width="108" height="52" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="1.5"/>
-        <text x="20" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">[</text>
-        <text class="lc-icon-bob" x="42" y="38" text-anchor="middle" font-size="18">🧀</text>
-        <text class="lc-icon-bob delay-1" x="64" y="38" text-anchor="middle" font-size="18">🌽</text>
-        <text class="lc-icon-bob delay-2" x="86" y="38" text-anchor="middle" font-size="18">🧀</text>
-        <text x="102" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">]</text>
-      </svg>
-    `;
-  }
-  if (lessonId === "set") {
-    return `
-      <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="6" y="8" width="108" height="52" rx="12" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="1.5"/>
-        <text x="20" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#24633C">{</text>
-        <text class="lc-icon-bob" x="42" y="38" text-anchor="middle" font-size="17">🧀</text>
-        <text class="lc-icon-bob delay-1" x="63" y="38" text-anchor="middle" font-size="17">🌽</text>
-        <text class="lc-icon-bob delay-2" x="84" y="38" text-anchor="middle" font-size="17">🌶️</text>
-        <text x="101" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#24633C">}</text>
-        <text class="anim-twinkle" x="104" y="21" text-anchor="middle" font-size="12">✨</text>
-      </svg>
-    `;
-  }
-  return `
-    <svg class="lesson-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect x="6" y="8" width="108" height="52" rx="12" fill="#FFF8E8" stroke="#F0D49B" stroke-width="1.5"/>
-      <text x="18" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#9A5B13">{</text>
-      <text class="lc-icon-bob" x="39" y="38" text-anchor="middle" font-size="17">🚩</text>
-      <circle cx="60" cy="34" r="9" fill="#1E1E1E"/>
-      <text x="60" y="38" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="bold" fill="#FF8C42">:</text>
-      <text class="lc-icon-bob delay-1" x="83" y="38" text-anchor="middle" font-size="17">🍕</text>
-      <text x="102" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#9A5B13">}</text>
-    </svg>
-  `;
-}
-
-function renderLessonSelect(vEl, tEl) {
-  const n = state.userName;
-  const allComplete = getCompletedLessonCount() === LESSON_ORDER.length;
-
-  vEl.innerHTML = `
-    <div class="lesson-select-panel">
-      <div class="select-header">
-        <h1 class="select-heading">What would you like to learn today?</h1>
-      </div>
-      <div class="lesson-cards-grid">
-        ${LESSON_ORDER.map((id, idx) => {
-          const lesson = LESSONS[id];
-          const status = getLessonStatus(id);
-          const cardCls = [
-            "lesson-card",
-            `lesson-card-${id}`,
-            status.isComplete ? "is-complete" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return `
-            <button class="${cardCls}" type="button" style="animation-delay:${idx * 0.07}s" onclick="openLesson('${id}')">
-              ${getLessonCardIllustration(id)}
-              <div class="lesson-card-title">${lesson.title}</div>
-              <span class="lesson-start-link">Start →</span>
-            </button>
-          `;
-        }).join("")}
-      </div>
-    </div>
-  `;
-
-  tEl.innerHTML = `
-    <div>
-      <div class="eyebrow">HOST: ${n.toUpperCase()}</div>
-      <div class="select-summary-list">
-        ${LESSON_ORDER.map((id) => {
-          const st = getLessonStatus(id);
-          return `
-            <div class="summary-row ${st.isComplete ? "done" : ""}">
-              <span>${st.isComplete ? "✓" : st.started ? "◐" : "○"} ${LESSONS[id].title}</span>
-              <span class="summary-count">${st.doneSteps}/${st.totalSteps}</span>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    </div>
-    <button class="recap-secondary-btn ${allComplete ? "ready" : ""}" type="button" onclick="openRecap()">
-      Party Quiz 🎂
-    </button>
-  `;
-}
 
 function playStageEntrance() {
   storyCardEl.classList.remove(
@@ -2116,7 +1507,7 @@ function playStageEntrance() {
     "stage-enter-pop",
   );
   void storyCardEl.offsetWidth;
-  if (state.view === "landing") {
+  if (state.view === "landing" || state.view === "welcome") {
     storyCardEl.classList.add("stage-enter-pop");
   } else if (state.navDirection > 0) {
     storyCardEl.classList.add("stage-enter-forward");
@@ -2184,62 +1575,18 @@ function render() {
       if (body) body.innerHTML = buildList11Body();
       return;
     }
-  }
-  if (state.renderedViewKey === viewKey && typeof stageKey === "number" && stageKey >= 2) {
-    if (stageKey === 2) {
-      const body = document.getElementById("stage2-body");
-      if (body) body.innerHTML = buildStage2Body();
-      return;
-    }
-    if (stageKey === 3) {
-      const body = document.getElementById("stage3-body");
-      if (body) body.innerHTML = buildStage3Body();
-      const quizSlot = document.getElementById("quiz-slot-3");
-      if (quizSlot && state.shrunkListAnim) {
-        quizSlot.innerHTML = renderQuiz(3);
-      }
-      return;
-    }
-    if (stageKey === 4) {
-      const body = document.getElementById("stage4-body");
-      if (body) body.innerHTML = buildStage4Body();
-      return;
-    }
-    if (stageKey === 5) {
-      const body = document.getElementById("stage5-body");
-      if (body) body.innerHTML = buildStage5Body();
-      const quizSlot = document.getElementById("quiz-slot-5");
-      if (quizSlot && state.swappedSetAnim) {
-        quizSlot.innerHTML = renderQuiz(5);
-      }
-      return;
-    }
-    if (stageKey === 6) {
-      const body = document.getElementById("stage6-body");
-      if (body) body.innerHTML = buildStage6Body();
-      return;
-    }
-    if (stageKey === 7) {
-      const body = document.getElementById("stage7-body");
-      if (body) body.innerHTML = buildStage7Body();
-      const quizSlot = document.getElementById("quiz-slot-7");
-      if (quizSlot && state.snappedDictAnim) {
-        quizSlot.innerHTML = renderQuiz(7);
-      }
-      return;
-    }
-    if (stageKey === 8) {
-      const banner = document.getElementById("stage8-banner");
-      if (banner) banner.innerHTML = buildStage8BannerSvg();
-      const body = document.getElementById("stage8-body");
-      if (body) body.innerHTML = buildStage8Body();
-      const statusRight = document.getElementById("stage8-right-status");
+    if (stageKey === "recap") {
+      const banner = document.getElementById("recap-banner");
+      if (banner) banner.innerHTML = buildRecapBannerSvg();
+      const body = document.getElementById("recap-body");
+      if (body) body.innerHTML = buildRecapBody();
+      const statusRight = document.getElementById("recap-right-status");
       if (statusRight) {
         const doneCount = state.matchedPairs.length;
         const allDone = doneCount === 3;
         statusRight.className = `status-note ${allDone ? "good" : ""}`;
         statusRight.textContent = allDone
-          ? "✓ All 3 candles lit! Exit & Back to Lessons are unlocked!"
+          ? "✓ All 3 candles lit! Exit & Back to Welcome are unlocked!"
           : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`;
       }
       return;
@@ -2335,6 +1682,37 @@ function render() {
     return;
   }
 
+  // WELCOME SCREEN (Before Step 1)
+  if (stageKey === "welcome") {
+    storyCardEl.innerHTML = `
+      <div class="welcome-box">
+        <div class="welcome-host-pill">HOST: ${n.toUpperCase()}</div>
+        <div class="welcome-lesson-card">
+          <svg class="welcome-card-svg" viewBox="0 0 120 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="6" y="8" width="108" height="52" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="1.5"/>
+            <text x="20" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">[</text>
+            <text class="lc-icon-bob" x="42" y="38" text-anchor="middle" font-size="18">🧀</text>
+            <text class="lc-icon-bob delay-1" x="64" y="38" text-anchor="middle" font-size="18">🌽</text>
+            <text class="lc-icon-bob delay-2" x="86" y="38" text-anchor="middle" font-size="18">🧀</text>
+            <text x="102" y="42" text-anchor="middle" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#E06D2B">]</text>
+          </svg>
+          <h1 class="welcome-card-title">List Comprehension</h1>
+          <p class="welcome-card-sub">
+            Prepare ${n}'s birthday guest list and build Python lists in one clean line.
+          </p>
+          <button class="enter-btn" type="button" onclick="startListLesson()">Start →</button>
+        </div>
+        <div class="welcome-bottom-actions">
+          <button class="welcome-opt-btn" type="button" onclick="openHostCheckIn()">👋 Host Check-in</button>
+          <button class="welcome-opt-btn" type="button" onclick="openPartyQuiz()">Party Quiz 🎂</button>
+        </div>
+      </div>
+    `;
+    state.renderedViewKey = viewKey;
+    playStageEntrance();
+    return;
+  }
+
   // Restore 65% / 35% two-column layout
   if (!document.getElementById("visual-panel")) {
     storyCardEl.innerHTML = `
@@ -2345,12 +1723,8 @@ function render() {
   const vEl = document.getElementById("visual-panel");
   const tEl = document.getElementById("text-panel");
 
-  if (stageKey === "select") {
-    renderLessonSelect(vEl, tEl);
-  }
-
-  // STAGE 1: Beloved Waving Host Character (With Blink, Hat Bounce & Live Badge Flash!)
-  else if (stageKey === 1) {
+  // HOST CHECK-IN: Beloved Waving Host Character
+  if (stageKey === 1) {
     vEl.innerHTML = `
       <div class="host-scene">
         <svg class="host-svg" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
@@ -2407,10 +1781,41 @@ function render() {
         </p>
         <div class="name-input-wrap">
           <label for="learner-name">Host Name</label>
-          <input id="learner-name" class="name-input" type="text" value="${n}" oninput="updateName(this.value)" placeholder="Sienna" />
+          <input id="learner-name" class="name-input" type="text" value="${n}" oninput="updateName(this.value)" placeholder="Sia" />
         </div>
       </div>
       <div class="status-note">Watch your badge update on the left, then click "Let's Go →"!</div>
+    `;
+  }
+
+  // PARTY QUIZ (Recap Mini-Game)
+  else if (stageKey === "recap") {
+    const doneCount = state.matchedPairs.length;
+    const allDone = doneCount === 3;
+    vEl.innerHTML = `
+      <div class="scene-box">
+        <div id="recap-banner" class="svg-banner-card">
+          ${buildRecapBannerSvg()}
+        </div>
+        <div id="recap-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
+          ${buildRecapBody()}
+        </div>
+      </div>
+    `;
+    tEl.innerHTML = `
+      <div>
+        <div class="eyebrow">PARTY QUIZ</div>
+        <h2 class="stage-title">Test Your Skills, ${n}! 🎉</h2>
+        <p class="story-copy">
+          Match each party goal on the left to its List Comprehension part on the right!
+        </p>
+        <p class="story-copy">
+          Light all <strong>3 birthday candles</strong> on the left to complete the quiz.
+        </p>
+      </div>
+      <div id="recap-right-status" class="status-note ${allDone ? "good" : ""}">
+        ${allDone ? "✓ All 3 candles lit! Exit & Back to Welcome are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
+      </div>
     `;
   }
 
@@ -2419,367 +1824,24 @@ function render() {
     const screen = LIST_SCREENS.find((s) => s.stageKey === stageKey);
     if (screen) {
       const isLast = stageKey === LIST_SCREENS[LIST_SCREENS.length - 1].stageKey;
+      const summaryHtml =
+        typeof screen.summary === "function"
+          ? screen.summary(n)
+          : screen.summary;
       vEl.innerHTML = screen.getVisual(n);
+      const titleIdAttr = stageKey === "list-1" ? 'id="list1-stage-title"' : "";
       tEl.innerHTML = `
         <div>
           <div class="eyebrow">${screen.eyebrow}</div>
-          <h2 class="stage-title">${screen.getTitle(n)}</h2>
-          <p class="story-copy ${screen.summaryClass || ""}">${screen.summary}</p>
+          <h2 ${titleIdAttr} class="stage-title">${screen.getTitle(n)}</h2>
+          <p class="story-copy ${screen.summaryClass || ""}">${summaryHtml}</p>
         </div>
         ${screen.getSideVisual ? screen.getSideVisual(n) : ""}
         <div class="status-note">
-          ${isLast ? 'Click "Finish Lesson ✓" below to return.' : 'Click "Next →" below to continue.'}
+          ${isLast ? 'Click "Party Quiz 🎂 →" below to test your skills!' : 'Click "Next →" below to continue.'}
         </div>
       `;
     }
-  }
-
-  // STAGE 2: Buzzing Phone + Flying Slices into Tray (List)
-  else if (stageKey === 2) {
-    vEl.innerHTML = `
-      <div class="scene-box">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="124" fill="#FFFFFF"/>
-            <circle class="anim-signal-wave" cx="115" cy="62" r="38" fill="none" stroke="#FF8C42" stroke-width="3"/>
-            <circle class="anim-signal-wave" style="animation-delay:0.4s" cx="115" cy="62" r="50" fill="none" stroke="#FFD166" stroke-width="2"/>
-            <g class="anim-phone-ring">
-              <rect x="88" y="20" width="54" height="84" rx="10" fill="#1E1E1E"/>
-              <rect x="94" y="28" width="42" height="62" rx="5" fill="#FFF3E6"/>
-              <text x="115" y="64" text-anchor="middle" font-size="22">🍕</text>
-              <circle cx="115" cy="96" r="3.5" fill="#FF8C42"/>
-            </g>
-            <g class="chat-pop-1">
-              <rect x="180" y="20" width="175" height="36" rx="18" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-              <text x="267" y="43" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E">Riya: Cheese please! 🧀</text>
-            </g>
-            <g class="chat-pop-2">
-              <rect x="372" y="20" width="195" height="36" rx="18" fill="#EAF6EE" stroke="#B5DFC4" stroke-width="2"/>
-              <text x="469" y="43" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#24633C">Sneha: Cheese too! 🧀</text>
-            </g>
-            <g class="chat-pop-3">
-              <rect x="215" y="68" width="290" height="36" rx="18" fill="#FDECEB" stroke="#F5C2BE" stroke-width="2"/>
-              <text x="360" y="91" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="bold" fill="#B83A2D">Aman: Sorry, I'm sick 🤒 (Skip me!)</text>
-            </g>
-          </svg>
-        </div>
-        <div id="stage2-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage2Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 1 · COUNTING SLICES</div>
-        <h2 class="stage-title">The Party Replies</h2>
-        <p class="story-copy">
-          ${n}, your phone is buzzing non-stop! Four friends are coming, and Aman just texted that he's sick.
-        </p>
-        <p class="story-copy">
-          Both Riya and Sneha want Cheese—so we MUST keep <strong>repeats</strong> in order!
-        </p>
-      </div>
-      <div id="quiz-slot-2">
-        ${renderQuiz(2)}
-      </div>
-    `;
-  }
-
-  // STAGE 3: Moving Conveyor Belt + Traveling Code Packet + Accordion Compression
-  else if (stageKey === 3) {
-    vEl.innerHTML = `
-      <div class="anim-stage">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="120" fill="#FFFFFF"/>
-            <!-- Moving Dotted Conveyor Belt -->
-            <line class="belt-track" x1="35" y1="90" x2="565" y2="90" stroke="#E06D2B" stroke-width="5" stroke-linecap="round"/>
-            <!-- Traveling Code Packet on Belt -->
-            <g class="belt-packet">
-              <rect x="145" y="70" width="44" height="16" rx="5" fill="#FF8C42" stroke="#1E1E1E" stroke-width="1.5"/>
-              <text x="167" y="81" text-anchor="middle" font-family="Consolas, monospace" font-size="9" font-weight="bold" fill="#FFFFFF">[🍕]</text>
-            </g>
-            <rect x="30" y="20" width="160" height="58" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-            <text x="110" y="46" text-anchor="middle" font-size="22">🐢</text>
-            <text x="110" y="68" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7C685A">4-Line Loop</text>
-            <!-- Interlocking Spinning Gears -->
-            <g class="anim-gear-spin">
-              <circle cx="286" cy="50" r="22" fill="#FFF3E6" stroke="#FF8C42" stroke-width="5" stroke-dasharray="9,6"/>
-              <circle cx="286" cy="50" r="8" fill="#FF8C42"/>
-            </g>
-            <g class="anim-gear-spin-reverse">
-              <circle cx="322" cy="56" r="15" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="4" stroke-dasharray="7,5"/>
-              <circle cx="322" cy="56" r="5" fill="#2F7D4D"/>
-            </g>
-            <rect x="408" y="20" width="164" height="58" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2"/>
-            <text class="anim-twinkle" x="490" y="46" text-anchor="middle" font-size="22">⚡</text>
-            <text x="490" y="68" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#24633C">1-Line [ List ]</text>
-          </svg>
-        </div>
-        <div id="stage3-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage3Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 1 · 1-LINE LIST</div>
-        <h2 class="stage-title">Shrink the Loop!</h2>
-        <p class="story-copy">
-          You already know that 4-line loop, ${n}. Click the button on the left to watch Python pack it into <strong>1 neat line</strong>!
-        </p>
-      </div>
-      <div id="quiz-slot-3">
-        ${
-          state.shrunkListAnim
-            ? renderQuiz(3)
-            : `<div class="status-note">👆 Click "Shrink Loop!" on the left first!</div>`
-        }
-      </div>
-    `;
-  }
-
-  // STAGE 4: Hungry Friend (Star Eyes + Tummy Rub) + Revolving Flavor Wheel + POOF Merge (Set)
-  else if (stageKey === 4) {
-    vEl.innerHTML = `
-      <div class="scene-box">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="124" fill="#FFFFFF"/>
-            <!-- Revolving Flavor Wheel behind friend with upright toppings -->
-            <g class="anim-flavor-wheel" opacity="0.4">
-              <circle cx="95" cy="62" r="46" fill="none" stroke="#FF8C42" stroke-width="2" stroke-dasharray="5,5"/>
-              <g class="anim-flavor-item"><text x="95" y="20" text-anchor="middle" font-size="14">🧀</text></g>
-              <g class="anim-flavor-item"><text x="140" y="66" text-anchor="middle" font-size="14">🌽</text></g>
-              <g class="anim-flavor-item"><text x="50" y="66" text-anchor="middle" font-size="14">🌶️</text></g>
-            </g>
-            <!-- Hungry Friend Rubbing Tummy with Star Eyes -->
-            <circle cx="95" cy="46" r="22" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2.2"/>
-            <text class="anim-twinkle" x="86" y="47" text-anchor="middle" font-size="11">⭐</text>
-            <text class="anim-twinkle-delay" x="104" y="47" text-anchor="middle" font-size="11">⭐</text>
-            <path d="M87 55 Q95 62 103 55" fill="none" stroke="#1E1E1E" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M68 114 Q68 70 95 70 Q122 70 122 114 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2.2"/>
-            <!-- Tummy-Rubbing Hand -->
-            <g class="anim-tummy-rub">
-              <circle cx="95" cy="94" r="8" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-            </g>
-            <!-- Speech Bubble -->
-            <rect x="172" y="20" width="402" height="84" rx="16" fill="#FFF6EE" stroke="#FF8C42" stroke-width="2"/>
-            <text x="373" y="54" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#4A2511">"Whoa, yummy! Look at all those pizzas!</text>
-            <text x="373" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="bold" fill="#E06D2B">How many DIFFERENT flavors are we tasting?!"</text>
-          </svg>
-        </div>
-        <div id="stage4-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage4Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 2 · UNIQUE FLAVORS</div>
-        <h2 class="stage-title">How Many Flavors?</h2>
-        <p class="story-copy">
-          Your hungry friend spots the tray, ${n}, and wants to know how many <strong>different flavors</strong> everyone gets to taste!
-        </p>
-        <p class="story-copy">
-          Drop the slices into the bowl and watch the repeat <code>'Cheese'</code> vanish with a <strong>POOF</strong>!
-        </p>
-      </div>
-      <div id="quiz-slot-4">
-        ${renderQuiz(4)}
-      </div>
-    `;
-  }
-
-  // STAGE 5: Bracket Swap + Broom Sweeping Duplicate (Set Comprehension)
-  else if (stageKey === 5) {
-    vEl.innerHTML = `
-      <div class="anim-stage">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 124" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="124" fill="#FFFFFF"/>
-            <g class="anim-bracket-flip">
-              <rect x="45" y="28" width="90" height="68" rx="12" fill="#FFF6EE" stroke="#F3DEC9" stroke-width="2"/>
-              <text x="90" y="72" text-anchor="middle" font-family="Consolas, monospace" font-size="32" font-weight="bold" fill="#7C685A">[ ]</text>
-            </g>
-            <path d="M155 62 L215 62" stroke="#FF8C42" stroke-width="4" stroke-linecap="round"/>
-            <polygon points="212,52 230,62 212,72" fill="#FF8C42"/>
-            <g class="anim-bracket-flip" style="animation-delay: 0.45s;">
-              <rect x="245" y="28" width="90" height="68" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
-              <text x="290" y="72" text-anchor="middle" font-family="Consolas, monospace" font-size="32" font-weight="bold" fill="#24633C">{ }</text>
-            </g>
-            <!-- Sweeper Broom sweeping duplicate Cheese -->
-            <rect x="372" y="24" width="196" height="76" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2"/>
-            <text class="anim-broom-sweep" x="415" y="70" text-anchor="middle" font-size="28">🧹</text>
-            <g class="anim-swept-dupe">
-              <rect x="444" y="42" width="60" height="22" rx="6" fill="#FDECEB" stroke="#B83A2D" stroke-width="1.5"/>
-              <text x="474" y="57" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="bold" fill="#B83A2D">'Cheese'</text>
-            </g>
-            <text x="498" y="88" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#B84A18">Sweeps Repeats!</text>
-          </svg>
-        </div>
-        <div id="stage5-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage5Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 2 · 1-LINE SET</div>
-        <h2 class="stage-title">Just Swap the Brackets!</h2>
-        <p class="story-copy">
-          Since you already saw 1-line Lists, ${n}, you're one tiny click away from a Set! Swap <code>[ ]</code> for <code>{ }</code> on the left.
-        </p>
-      </div>
-      <div id="quiz-slot-5">
-        ${
-          state.swappedSetAnim
-            ? renderQuiz(5)
-            : `<div class="status-note">👆 Click "Swap [ ] to { }!" on the left first!</div>`
-        }
-      </div>
-    `;
-  }
-
-  // STAGE 6: Spinning Lazy Susan (with Upright Toppings!) + Head-Tilting Friends + Flagging (Dictionary)
-  else if (stageKey === 6) {
-    vEl.innerHTML = `
-      <div class="scene-box">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="120" fill="#FFFFFF"/>
-            <!-- Head-tilting Confused Friend Left -->
-            <g class="anim-head-tilt">
-              <circle cx="85" cy="48" r="20" fill="#FFD8B8" stroke="#1E1E1E" stroke-width="2"/>
-              <text x="85" y="54" text-anchor="middle" font-size="16">😕</text>
-            </g>
-            <path d="M60 110 Q60 72 85 72 Q110 72 110 110 Z" fill="#FF8C42" stroke="#1E1E1E" stroke-width="2"/>
-            <text class="anim-twinkle" x="122" y="34" font-size="18" font-weight="bold" fill="#E06D2B">?</text>
-
-            <!-- Spinning Pizza Turntable in Middle with Counter-Rotated Toppings -->
-            <g class="anim-lazy-susan">
-              <circle cx="300" cy="60" r="44" fill="#FFF6EE" stroke="#E5D2B0" stroke-width="3"/>
-              <line x1="300" y1="18" x2="300" y2="102" stroke="#F3DEC9" stroke-width="1.5" stroke-dasharray="4,4"/>
-              <line x1="258" y1="60" x2="342" y2="60" stroke="#F3DEC9" stroke-width="1.5" stroke-dasharray="4,4"/>
-              <g class="anim-lazy-item"><text x="300" y="36" text-anchor="middle" font-size="18">🧀</text></g>
-              <g class="anim-lazy-item"><text x="326" y="66" text-anchor="middle" font-size="18">🌽</text></g>
-              <g class="anim-lazy-item"><text x="300" y="94" text-anchor="middle" font-size="18">🌶️</text></g>
-              <g class="anim-lazy-item"><text x="274" y="66" text-anchor="middle" font-size="18">🧀</text></g>
-            </g>
-
-            <!-- Head-tilting Friend Right -->
-            <g class="anim-head-tilt" style="animation-delay: 0.6s;">
-              <circle cx="515" cy="48" r="20" fill="#F5C6A5" stroke="#1E1E1E" stroke-width="2"/>
-              <text x="515" y="54" text-anchor="middle" font-size="16">🤔</text>
-            </g>
-            <path d="M490 110 Q490 72 515 72 Q540 72 540 110 Z" fill="#2F7D4D" stroke="#1E1E1E" stroke-width="2"/>
-            <text class="anim-twinkle-delay" x="472" y="34" font-size="18" font-weight="bold" fill="#2F7D4D">?</text>
-          </svg>
-        </div>
-        <div id="stage6-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage6Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 3 · PIZZA NAME FLAGS</div>
-        <h2 class="stage-title">Who Gets Which Slice?</h2>
-        <p class="story-copy">
-          Uh oh, ${n}—the hot pizzas are spinning on the table and everyone is confused about which slice is theirs!
-        </p>
-        <p class="story-copy">
-          Tap a <strong>Name Flag</strong>, then tap its matching pizza slice to label it!
-        </p>
-      </div>
-      <div id="quiz-slot-6">
-        ${renderQuiz(6)}
-      </div>
-    `;
-  }
-
-  // STAGE 7: Floating Puzzle Pieces + Magnetic Colon with Spark Rings (Dictionary Comprehension)
-  else if (stageKey === 7) {
-    vEl.innerHTML = `
-      <div class="anim-stage">
-        <div class="svg-banner-card">
-          <svg viewBox="0 0 600 120" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="120" fill="#FFFFFF"/>
-            <g class="anim-merge-left">
-              <rect x="60" y="34" width="140" height="50" rx="12" fill="#FFF3E6" stroke="#FF8C42" stroke-width="2.5"/>
-              <text x="130" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#E06D2B">🚩 "Riya"</text>
-            </g>
-            <circle class="anim-spark-ring" cx="300" cy="59" r="30" fill="none" stroke="#FF8C42" stroke-width="2.5"/>
-            <circle class="anim-spark-ring" style="animation-delay:0.5s" cx="300" cy="59" r="38" fill="none" stroke="#FFD166" stroke-width="2"/>
-            <g class="anim-magnet-pulse">
-              <circle cx="300" cy="59" r="24" fill="#1E1E1E"/>
-              <text x="300" y="67" text-anchor="middle" font-family="Consolas, monospace" font-size="28" font-weight="bold" fill="#FF8C42">:</text>
-            </g>
-            <g class="anim-merge-right">
-              <rect x="400" y="34" width="140" height="50" rx="12" fill="#EAF6EE" stroke="#2F7D4D" stroke-width="2.5"/>
-              <text x="470" y="64" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#24633C">🧀 "Cheese"</text>
-            </g>
-          </svg>
-        </div>
-        <div id="stage7-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage7Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PART 3 · 1-LINE DICTIONARY</div>
-        <h2 class="stage-title">Pairing in 1 Line</h2>
-        <p class="story-copy">
-          Just like snapping flags onto slices, ${n}, Python uses a colon <code>:</code> like a magnet to connect each <strong>Name</strong> to their <strong>Pizza</strong>!
-        </p>
-      </div>
-      <div id="quiz-slot-7">
-        ${
-          state.snappedDictAnim
-            ? renderQuiz(7)
-            : `<div class="status-note">👆 Click "Snap Pairs into 1 Line!" first!</div>`
-        }
-      </div>
-    `;
-  }
-
-  // STAGE 8: 3-Candle Lighting Birthday Cake + Fireworks + Recap Mini-Game
-  else if (stageKey === 8) {
-    const doneCount = state.matchedPairs.length;
-    const allDone = doneCount === 3;
-    vEl.innerHTML = `
-      <div class="scene-box">
-        <div id="stage8-banner" class="svg-banner-card">
-          ${buildStage8BannerSvg()}
-        </div>
-        <div id="stage8-body" style="display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between;">
-          ${buildStage8Body()}
-        </div>
-      </div>
-    `;
-
-    tEl.innerHTML = `
-      <div>
-        <div class="eyebrow">PARTY COMPLETE!</div>
-        <h2 class="stage-title">You Nailed It, ${n}! 🎉</h2>
-        <p class="story-copy">
-          Every friend got their exact slice, and you learned all three 1-line Python comprehensions!
-        </p>
-        <p class="story-copy">
-          Light all <strong>3 birthday candles</strong> on the left to unlock <strong>Exit</strong> and <strong>Back to Lessons</strong>!
-        </p>
-      </div>
-      <div id="stage8-right-status" class="status-note ${allDone ? "good" : ""}">
-        ${allDone ? "✓ All 3 candles lit! Exit & Back to Lessons are unlocked!" : `Match ${3 - doneCount} more pair(s) to light the remaining candle(s).`}
-      </div>
-    `;
   }
 
   state.renderedViewKey = viewKey;
@@ -2789,28 +1851,21 @@ function render() {
 backBtn.addEventListener("click", () => {
   clearTransientAnims();
   state.navDirection = -1;
-  if (state.view === "select") {
-    state.view = "host";
+  if (state.view === "host" || state.view === "recap") {
+    state.view = "welcome";
     render();
-  } else if (state.view === "lesson" && state.activeLesson) {
+    return;
+  }
+  if (state.view === "lesson" && state.activeLesson) {
     const stepIdx = state.lessonSteps[state.activeLesson] || 0;
     if (stepIdx > 0) {
       state.lessonSteps[state.activeLesson] = stepIdx - 1;
       render();
     } else {
-      state.view = "select";
+      state.view = "welcome";
       render();
     }
-  } else if (state.view === "recap") {
-    state.view = "select";
-    render();
   }
 });
-
-if (topLessonsBtn) {
-  topLessonsBtn.addEventListener("click", () => {
-    window.goToSelect(-1);
-  });
-}
 
 render();
